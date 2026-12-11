@@ -40,10 +40,22 @@ describe("authentication session lifecycle", () => {
       expect(registered.status).toBe(201);
       userId = registered.body.user.id;
 
-      const login = await request(app).post("/api/auth/login").send({ email, password });
+      const login = await request(app).post("/api/auth/login").set("Origin", frontendOrigin).send({ email, password });
       expect(login.status).toBe(200);
       const oldCookie = refreshCookie(login.headers["set-cookie"] as string[] | undefined);
       const oldToken = oldCookie.slice("refreshToken=".length);
+
+      const refreshTokenAsAccess = await request(app).get("/api/auth/me")
+        .set("Authorization", `Bearer ${oldToken}`);
+      expect(refreshTokenAsAccess.status).toBe(401);
+
+      const accessTokenAsRefresh = await request(app).post("/api/auth/refresh")
+        .set("Origin", frontendOrigin)
+        .set("Cookie", `refreshToken=${login.body.accessToken}`);
+      expect(accessTokenAsRefresh.status).toBe(401);
+
+      const untrustedRefresh = await request(app).post("/api/auth/refresh").set("Cookie", oldCookie);
+      expect(untrustedRefresh.status).toBe(403);
 
       const me = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${login.body.accessToken}`);
       expect(me.status).toBe(200);

@@ -1,11 +1,11 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { users } from "../db/schema/users.schema.js";
 import { AppError } from "../utils/app-error.util.js";
 import type { LoginUserInput, RegisterUserInput } from "../validators/auth.validator.js";
 import { comparePassword, hashPassword } from "../utils/password.util.js";
 import { expiryToMilliseconds, environment } from "../config/env.config.js";
-import { generateAccessToken, generateRefreshToken, hashRefreshToken } from "../utils/token.util.js";
+import { generateAccessToken, generateRefreshToken, hashRefreshToken, verifyRefreshToken } from "../utils/token.util.js";
 
 export const registerUser = async ({ name, email, password }: RegisterUserInput) => {
   const normalizedEmail = email.trim().toLowerCase();
@@ -36,6 +36,62 @@ export const registerUser = async ({ name, email, password }: RegisterUserInput)
 
     throw error;
   }
+};
+
+export const getCurrentUser = async (userId: string) => {
+  const [user] = await db.select({
+    id: users.id,
+    name: users.name,
+    email: users.email,
+    role: users.role,
+    createdAt: users.createdAt,
+    updatedAt: users.updatedAt,
+  }).from(users).where(eq(users.id, userId)).limit(1);
+
+  if (!user) throw new AppError(401, "UNAUTHENTICATED", "A valid access token is required.");
+  return user;
+};
+
+export const refreshAccessAndRefreshTokens = async (refreshToken: string) => {
+  const { sub: userId } = verifyRefreshToken(refreshToken);
+  const existingHash = hashRefreshToken(refreshToken);
+  const nextRefreshToken = generateRefreshToken(userId);
+  const nextHash = hashRefreshToken(nextRefreshToken);
+  const [user] = await db.update(users).set({
+    refreshTokenHash: nextHash,
+    updatedAt: new Date(),
+  }).where(and(eq(users.id, userId), eq(users.refreshTokenHash, existingHash))).returning({
+    id: users.id,
+    name: users.name,
+    email: users.email,
+    role: users.role,
+    createdAt: users.createdAt,
+    updatedAt: users.updatedAt,
+  });
+
+  if (!user) throw new AppError(401, "INVALID_REFRESH_TOKEN", "The refresh token is invalid or has already been used.");
+
+  return {
+    accessToken: generateAccessToken(userId),
+    refreshToken: nextRefreshToken,
+    refreshTokenMaxAge: expiryToMilliseconds(environment.REFRESH_TOKEN_EXPIRY),
+    user,
+  };
+};
+
+export const logoutUser = async (refreshToken: string | undefined): Promise<void> => {
+  if (!refreshToken) return;
+
+  let userId: string;
+  try {
+    userId = verifyRefreshToken(refreshToken).sub;
+  } catch (error) {
+    if (error instanceof AppError && error.code === "INVALID_TOKEN") return;
+    throw error;
+  }
+
+  await db.update(users).set({ refreshTokenHash: null, updatedAt: new Date() })
+    .where(and(eq(users.id, userId), eq(users.refreshTokenHash, hashRefreshToken(refreshToken))));
 };
 
 export const loginUser = async ({ email, password }: LoginUserInput) => {

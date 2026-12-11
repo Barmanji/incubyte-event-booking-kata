@@ -19,6 +19,7 @@ if (new URL(testDatabaseUrl).pathname === new URL(applicationDatabaseUrl).pathna
 }
 
 const { pool } = createDatabase(testDatabaseUrl);
+const frontendOrigin = process.env.FRONTEND_ORIGIN ?? "http://localhost:5173";
 const protectedApp = express();
 protectedApp.get("/user", authenticate, (req, res) => res.json(req.authenticatedUser));
 protectedApp.get("/admin", authenticate, requireAdmin, (req, res) => res.json(req.authenticatedUser));
@@ -42,7 +43,7 @@ describe("authentication and administrator middleware", () => {
       expect(registered.status).toBe(201);
       userId = registered.body.user.id;
 
-      const loggedIn = await request(app).post("/api/auth/login").send({ email, password });
+      const loggedIn = await request(app).post("/api/auth/login").set("Origin", frontendOrigin).send({ email, password });
       expect(loggedIn.status).toBe(200);
       const accessToken = loggedIn.body.accessToken as string;
 

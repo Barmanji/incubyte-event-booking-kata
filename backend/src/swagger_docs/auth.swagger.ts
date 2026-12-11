@@ -115,3 +115,68 @@ export const loginPath = {
     },
   },
 } as const;
+
+const refreshCookieRequest = {
+  description: "The browser sends the HttpOnly refreshToken cookie automatically. An Origin header matching FRONTEND_ORIGIN is required.",
+  content: {
+    "application/json": { schema: { type: "object", properties: {}, additionalProperties: false } },
+  },
+};
+
+export const refreshPath = {
+  post: {
+    tags: ["Authentication"],
+    summary: "Rotate the refresh token and issue a new access token",
+    requestBody: { required: false, ...refreshCookieRequest },
+    responses: {
+      "200": {
+        description: "Refresh token rotated; a replacement HttpOnly cookie is set.",
+        content: { "application/json": { schema: { type: "object", required: ["accessToken"], properties: { accessToken: { type: "string" } } } } },
+      },
+      "401": { description: "Refresh token missing, invalid, expired, or already used." },
+      "403": { description: "The Origin header is missing or not trusted." },
+    },
+  },
+} as const;
+
+export const logoutPath = {
+  post: {
+    tags: ["Authentication"],
+    summary: "Revoke the matching refresh token and clear its cookie",
+    requestBody: { required: false, ...refreshCookieRequest },
+    responses: {
+      "204": { description: "Cookie cleared. Repeating logout is safe." },
+      "403": { description: "The Origin header is missing or not trusted." },
+    },
+  },
+} as const;
+
+export const currentUserPath = {
+  get: {
+    tags: ["Authentication"],
+    summary: "Return the authenticated user's public profile",
+    security: [{ bearerAuth: [] }],
+    responses: {
+      "200": {
+        description: "Current account profile without password or refresh token hashes.",
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              required: ["id", "name", "email", "role", "createdAt", "updatedAt"],
+              properties: {
+                id: { type: "string", format: "uuid" },
+                name: { type: "string" },
+                email: { type: "string", format: "email" },
+                role: { type: "string", enum: ["USER", "ADMIN"] },
+                createdAt: { type: "string", format: "date-time" },
+                updatedAt: { type: "string", format: "date-time" },
+              },
+            },
+          },
+        },
+      },
+      "401": { description: "Access token missing, invalid, or expired." },
+    },
+  },
+} as const;

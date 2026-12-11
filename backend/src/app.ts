@@ -1,19 +1,35 @@
 import express from "express";
+import cors from "cors";
+import helmet from "helmet";
 import swaggerUi from "swagger-ui-express";
 import healthcheckRoutes from "./routes/healthcheck.routes.js";
 import { openApiDocument } from "./swagger_docs/index.js";
 import authRoutes from "./routes/auth.routes.js";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
+import { environment } from "./config/env.config.js";
 
 const app = express();
 
+app.use(cors({ origin: environment.FRONTEND_ORIGIN, credentials: true }));
+app.use((request, response, next) => {
+  const isSwaggerUi = request.path.startsWith("/api/docs/") || request.path === "/api/docs";
+  const helmetOptions = isSwaggerUi
+    ? { contentSecurityPolicy: false as const }
+    : environment.NODE_ENV === "development"
+      ? { contentSecurityPolicy: { directives: { "upgrade-insecure-requests": null } } }
+      : {};
+  const secureHeaders = helmet(helmetOptions);
+  secureHeaders(request, response, next);
+});
 app.use(express.json({ limit: "16kb" }));
 
 app.get("/api/docs.json", (_request, response) => {
   response.json(openApiDocument);
 });
 
-app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
+app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument, {
+  swaggerOptions: { withCredentials: true },
+}));
 app.use("/api/healthcheck", healthcheckRoutes);
 app.use("/api/auth", authRoutes);
 app.use(errorMiddleware);

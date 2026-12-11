@@ -10,6 +10,11 @@ describe("API documentation", () => {
     expect(response.body.openapi).toMatch(/^3\./);
     expect(response.body.info.title).toBe("Incubyte Event Ticket Booking API");
     expect(response.body.paths["/api/healthcheck"].get.responses["200"]).toBeDefined();
+    expect(response.body.paths["/api/auth/register"].post).toBeDefined();
+    expect(response.body.paths["/api/auth/login"].post).toBeDefined();
+    expect(response.body.paths["/api/auth/refresh"].post).toBeDefined();
+    expect(response.body.paths["/api/auth/logout"].post).toBeDefined();
+    expect(response.body.paths["/api/auth/me"].get.security).toEqual([{ bearerAuth: [] }]);
   });
 
   it("serves the interactive Swagger UI", async () => {

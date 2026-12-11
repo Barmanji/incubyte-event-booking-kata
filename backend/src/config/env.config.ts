@@ -14,6 +14,7 @@ const environmentSchema = z.object({
   ADMIN_NAME: z.string().trim().min(1).optional(),
   ADMIN_EMAIL: z.string().trim().email().optional(),
   ADMIN_PASSWORD: z.string().optional(),
+  FRONTEND_ORIGIN: z.string().url().default("http://localhost:5173"),
 });
 
 const parsedEnvironment = environmentSchema.safeParse(process.env);

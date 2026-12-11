@@ -1,5 +1,5 @@
 import { healthcheckPath } from "./healthcheck.swagger.js";
-import { loginPath, registerPath } from "./auth.swagger.js";
+import { currentUserPath, loginPath, logoutPath, refreshPath, registerPath } from "./auth.swagger.js";
 
 export const openApiDocument = {
   openapi: "3.0.3",
@@ -12,5 +12,13 @@ export const openApiDocument = {
     "/api/healthcheck": healthcheckPath,
     "/api/auth/register": registerPath,
     "/api/auth/login": loginPath,
+    "/api/auth/refresh": refreshPath,
+    "/api/auth/logout": logoutPath,
+    "/api/auth/me": currentUserPath,
+  },
+  components: {
+    securitySchemes: {
+      bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
+    },
   },
 } as const;

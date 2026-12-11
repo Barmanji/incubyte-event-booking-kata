@@ -18,6 +18,7 @@ if (new URL(testDatabaseUrl).pathname === new URL(applicationDatabaseUrl).pathna
 
 const { pool } = createDatabase(testDatabaseUrl);
 const password = "example-password";
+const frontendOrigin = process.env.FRONTEND_ORIGIN ?? "http://localhost:5173";
 
 afterAll(async () => {
   await pool.end();
@@ -35,7 +36,7 @@ describe("POST /api/auth/login", () => {
       });
       expect(registration.status).toBe(201);
 
-      const response = await request(app).post("/api/auth/login").send({ email, password });
+      const response = await request(app).post("/api/auth/login").set("Origin", frontendOrigin).send({ email, password });
 
       expect(response.status).toBe(200);
       expect(response.body.accessToken).toEqual(expect.any(String));
@@ -58,7 +59,7 @@ describe("POST /api/auth/login", () => {
   });
 
   it("uses one generic error for an unknown email and an incorrect password", async () => {
-    const unknown = await request(app).post("/api/auth/login").send({
+    const unknown = await request(app).post("/api/auth/login").set("Origin", frontendOrigin).send({
       email: `missing-${randomUUID()}@example.test`,
       password,
     });

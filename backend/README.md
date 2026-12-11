@@ -1,48 +1,39 @@
 # Backend
 
-TypeScript, Express, Drizzle ORM, and PostgreSQL power the API. The code follows the request path below, keeping HTTP concerns in controllers and business rules and transaction boundaries in services.
+The backend is the system of record for users, events, bookings, and ticket inventory. It exposes a TypeScript and Express REST API, stores data in PostgreSQL through Drizzle ORM, and publishes interactive API documentation with Swagger. Booking and cancellation operations keep the booking record and seat count in the same database transaction.
+
+## How a request moves
 
 ```mermaid
 flowchart LR
-  Route --> Middleware[Validation and access checks]
-  Middleware --> Controller
-  Controller --> Service
-  Service --> Drizzle
-  Drizzle --> PostgreSQL[(PostgreSQL)]
+  Client[Web client or API caller] --> Routes[Express routes]
+  Routes --> Middleware[Validation and access checks]
+  Middleware --> Controllers[HTTP controllers]
+  Controllers --> Services[Business rules]
+  Services --> Drizzle[Drizzle ORM]
+  Drizzle --> DB[(PostgreSQL)]
 ```
 
-## Structure
+Routes connect HTTP endpoints to middleware and controllers. Controllers translate HTTP input and output; services own business decisions and database transactions. Drizzle schema and migrations define the persisted model. Swagger UI is served by the API so a reviewer can explore and call documented endpoints.
+
+## Main areas
 
 ```text
-src/
-├── config/          # Validated environment configuration
-├── controllers/     # HTTP request and response handling
-├── db/schema/       # Three Drizzle tables, constraints, and relations
-├── db/migrations/   # Generated, committed PostgreSQL migrations
-├── middlewares/     # Auth, role checks, validation, errors, Origin, rate limit
-├── routes/          # Auth, event, booking, and healthcheck routes
-├── seeds/           # Controlled administrator seed
-├── services/        # Authentication, event, and booking business rules
-├── swagger_docs/    # OpenAPI endpoint descriptions
-├── utils/           # Tokens, passwords, cookies, application errors
-└── validators/      # Zod request schemas
+src/controllers/   HTTP request and response handling
+src/middlewares/   Authentication, authorization, validation, and errors
+src/routes/        Auth, event, booking, and healthcheck endpoints
+src/services/      Authentication, event, and booking behavior
+src/db/schema/     Users, events, bookings, and relations
+src/db/migrations/ PostgreSQL schema migrations
+src/swagger_docs/  OpenAPI endpoint documentation
 ```
 
-## Local commands
+## Run the API
 
-From the repository root, copy `backend/.env.example` to `backend/.env`, configure PostgreSQL and token secrets, then run:
+From the repository root, configure `backend/.env` using `backend/.env.example`, then run:
 
 ```bash
 pnpm --filter backend dev
-pnpm --filter backend db:migrate
-pnpm --filter backend db:test:migrate
-pnpm --filter backend db:seed:admin
-pnpm --filter backend typecheck
-pnpm --filter backend test
-pnpm --filter backend test:coverage
-pnpm --filter backend build
 ```
 
-`dev` starts the backend Compose service and watches `src/index.ts`. Startup prints the bound API address, Swagger UI, OpenAPI JSON, and healthcheck URLs. The test configuration refuses to use the same database name as development. Migrations are committed; do not replace them with `drizzle-kit push`.
-
-The seed leaves an existing ADMIN unchanged and refuses to promote a USER or reset credentials. Integration tests use the isolated PostgreSQL database. The frontend directory is outside this backend implementation phase.
+The development command starts the configured database container and the API. On startup, the server prints its actual API, Swagger UI, OpenAPI JSON, and healthcheck URLs. Database migration, test, and API behavior details are in the [main repository guide](../README.md).

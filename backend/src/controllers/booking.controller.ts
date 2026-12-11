@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { bookTickets } from "../services/booking.service.js";
+import { bookTickets, listBookingsForUser } from "../services/booking.service.js";
 import type { BookTicketsInput } from "../validators/booking.validator.js";
 
 export const book: RequestHandler = async (request, response, next) => {
@@ -8,6 +8,15 @@ export const book: RequestHandler = async (request, response, next) => {
     const { tickets } = request.body as BookTicketsInput;
     const userId = request.authenticatedUser!.id;
     response.status(201).json({ booking: await bookTickets(userId, eventId, tickets) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listMine: RequestHandler = async (request, response, next) => {
+  try {
+    const userId = request.authenticatedUser!.id;
+    response.status(200).json({ bookings: await listBookingsForUser(userId) });
   } catch (error) {
     next(error);
   }

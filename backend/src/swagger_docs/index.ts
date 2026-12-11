@@ -1,7 +1,7 @@
 import { healthcheckPath } from "./healthcheck.swagger.js";
 import { eventCollectionPath, eventItemPath, eventSearchPath } from "./event.swagger.js";
 import { currentUserPath, loginPath, logoutPath, refreshPath, registerPath } from "./auth.swagger.js";
-import { eventAddSeatsPath, eventBookingPath } from "./booking.swagger.js";
+import { eventAddSeatsPath, eventBookingPath, myBookingsPath } from "./booking.swagger.js";
 
 export const openApiDocument = {
   openapi: "3.0.3",
@@ -22,6 +22,7 @@ export const openApiDocument = {
     "/api/events/{id}": eventItemPath,
     "/api/events/{id}/book": eventBookingPath,
     "/api/events/{id}/add-seats": eventAddSeatsPath,
+    "/api/bookings/me": myBookingsPath,
   },
   components: {
     securitySchemes: {

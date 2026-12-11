@@ -20,6 +20,7 @@ describe("API documentation", () => {
     expect(response.body.paths["/api/events/{id}/book"].post.security).toEqual([{ bearerAuth: [] }]);
     expect(response.body.paths["/api/events/{id}/book"].post.requestBody.content["application/json"].schema.required).toEqual(["tickets"]);
     expect(response.body.paths["/api/events/{id}/add-seats"].post.security).toEqual([{ bearerAuth: [] }]);
+    expect(response.body.paths["/api/bookings/me"].get.security).toEqual([{ bearerAuth: [] }]);
   });
 
   it("serves the interactive Swagger UI", async () => {

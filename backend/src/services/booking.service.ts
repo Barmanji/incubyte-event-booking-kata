@@ -1,8 +1,34 @@
-import { and, eq, gte, gt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, gt, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { bookings } from "../db/schema/bookings.schema.js";
 import { events } from "../db/schema/events.schema.js";
 import { AppError } from "../utils/app-error.util.js";
+
+export const listBookingsForUser = async (userId: string) => {
+  const results = await db.select({
+    id: bookings.id,
+    eventId: events.id,
+    eventCode: events.eventCode,
+    eventName: events.name,
+    venue: events.venue,
+    startsAt: events.startsAt,
+    tickets: bookings.quantity,
+    totalPrice: bookings.totalPrice,
+    bookedAt: bookings.bookedAt,
+    status: bookings.status,
+    cancelledAt: bookings.cancelledAt,
+  })
+    .from(bookings)
+    .innerJoin(events, eq(bookings.eventId, events.id))
+    .where(eq(bookings.userId, userId))
+    .orderBy(desc(bookings.bookedAt));
+
+  const now = Date.now();
+  return results.map((booking) => ({
+    ...booking,
+    canCancel: booking.status === "CONFIRMED" && booking.startsAt.getTime() > now,
+  }));
+};
 
 export const bookTickets = async (userId: string, eventId: string, tickets: number) => db.transaction(async (transaction) => {
   const [event] = await transaction.update(events)

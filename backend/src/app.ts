@@ -8,6 +8,7 @@ import authRoutes from "./routes/auth.routes.js";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
 import { environment } from "./config/env.config.js";
 import eventRoutes from "./routes/event.routes.js";
+import bookingRoutes from "./routes/booking.routes.js";
 
 const app = express();
 
@@ -34,6 +35,7 @@ app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument, {
 app.use("/api/healthcheck", healthcheckRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/events", eventRoutes);
+app.use("/api/bookings", bookingRoutes);
 app.use(errorMiddleware);
 
 export default app;

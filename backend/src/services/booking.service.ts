@@ -30,6 +30,63 @@ export const listBookingsForUser = async (userId: string) => {
   }));
 };
 
+export const cancelBooking = async (userId: string, bookingId: string) => db.transaction(async (transaction) => {
+  const [bookingReference] = await transaction.select({ eventId: bookings.eventId })
+    .from(bookings)
+    .where(eq(bookings.id, bookingId))
+    .limit(1);
+  if (!bookingReference) throw new AppError(404, "BOOKING_NOT_FOUND", "The booking was not found.");
+
+  const [event] = await transaction.select({ id: events.id, startsAt: events.startsAt })
+    .from(events)
+    .where(eq(events.id, bookingReference.eventId))
+    .for("update");
+  if (!event) throw new AppError(404, "BOOKING_NOT_FOUND", "The booking was not found.");
+
+  const [booking] = await transaction.select()
+    .from(bookings)
+    .where(eq(bookings.id, bookingId))
+    .for("update");
+  if (!booking || booking.userId !== userId) {
+    throw new AppError(404, "BOOKING_NOT_FOUND", "The booking was not found.");
+  }
+  if (booking.status !== "CONFIRMED") {
+    throw new AppError(409, "BOOKING_ALREADY_CANCELLED", "This booking has already been cancelled.");
+  }
+
+  const [time] = await transaction.select({ currentTime: sql<string>`clock_timestamp()` })
+    .from(events)
+    .where(eq(events.id, event.id));
+  if (event.startsAt.getTime() <= new Date(time!.currentTime).getTime()) {
+    throw new AppError(409, "EVENT_ALREADY_STARTED", "A booking can only be cancelled before the event starts.");
+  }
+
+  const [cancelledBooking] = await transaction.update(bookings)
+    .set({ status: "CANCELLED", cancelledAt: sql`clock_timestamp()` })
+    .where(and(eq(bookings.id, bookingId), eq(bookings.userId, userId), eq(bookings.status, "CONFIRMED")))
+    .returning();
+  if (!cancelledBooking) {
+    throw new AppError(409, "BOOKING_ALREADY_CANCELLED", "This booking has already been cancelled.");
+  }
+
+  await transaction.update(events)
+    .set({
+      availableSeats: sql`${events.availableSeats} + ${booking.quantity}`,
+      updatedAt: sql`clock_timestamp()`,
+    })
+    .where(eq(events.id, booking.eventId));
+
+  return {
+    id: cancelledBooking.id,
+    eventId: cancelledBooking.eventId,
+    tickets: cancelledBooking.quantity,
+    totalPrice: cancelledBooking.totalPrice,
+    status: cancelledBooking.status,
+    bookedAt: cancelledBooking.bookedAt,
+    cancelledAt: cancelledBooking.cancelledAt,
+  };
+});
+
 export const bookTickets = async (userId: string, eventId: string, tickets: number) => db.transaction(async (transaction) => {
   const [event] = await transaction.update(events)
     .set({

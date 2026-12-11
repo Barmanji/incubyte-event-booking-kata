@@ -11,3 +11,5 @@ export const addSeatsSchema = z.object({
 }).strict();
 
 export type AddSeatsInput = z.infer<typeof addSeatsSchema>;
+
+export const bookingIdParamsSchema = z.object({ id: z.uuid() });

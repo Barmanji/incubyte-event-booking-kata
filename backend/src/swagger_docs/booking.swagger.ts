@@ -110,3 +110,20 @@ export const myBookingsPath = {
     },
   },
 } as const;
+
+export const bookingCancellationPath = {
+  post: {
+    tags: ["Bookings"],
+    summary: "Cancel my booking",
+    description: "Only the booking owner may cancel, and only before the event starts. Cancellation and inventory restoration are atomic. Requests for another user's booking return 404.",
+    security: [{ bearerAuth: [] }],
+    parameters: [{ in: "path", name: "id", required: true, schema: { type: "string", format: "uuid" } }],
+    responses: {
+      "200": { description: "Booking cancelled and its original ticket quantity restored." },
+      "400": { description: "Invalid booking ID." },
+      "401": { description: "Access token missing, invalid, or expired." },
+      "404": { description: "Booking not found or does not belong to the authenticated user." },
+      "409": { description: "Booking is already cancelled or the event has started." },
+    },
+  },
+} as const;

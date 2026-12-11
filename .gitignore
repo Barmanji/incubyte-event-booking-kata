@@ -17,3 +17,6 @@ test-results/
 .claude/
 .grok/
 skills-lock.json
+
+# Local project history and debugging notes
+PROJECT_HISTORY.md

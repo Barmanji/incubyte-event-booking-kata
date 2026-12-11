@@ -4,7 +4,7 @@ import app from "../../src/app.js";
 
 describe("API documentation", () => {
   it("documents the healthcheck in the OpenAPI JSON endpoint", async () => {
-    const response = await request(app).get("/api/docs.json");
+    const response = await request(app).get("/api/v1/docs.json");
 
     expect(response.status).toBe(200);
     expect(response.body.openapi).toMatch(/^3\./);
@@ -25,15 +25,25 @@ describe("API documentation", () => {
   });
 
   it("serves the interactive Swagger UI", async () => {
-    const landingResponse = await request(app).get("/api/docs");
+    const landingResponse = await request(app).get("/api/v1/docs");
 
     expect(landingResponse.status).toBe(301);
-    expect(landingResponse.headers.location).toBe("/api/docs/");
+    expect(landingResponse.headers.location).toBe("/api/v1/docs/");
 
     const uiResponse = await request(app).get(landingResponse.headers.location);
 
     expect(uiResponse.status).toBe(200);
     expect(uiResponse.text).toContain("Swagger UI");
+  });
+
+  it("does not advertise the old unversioned documentation URLs", async () => {
+    const [uiResponse, jsonResponse] = await Promise.all([
+      request(app).get("/api/docs"),
+      request(app).get("/api/docs.json"),
+    ]);
+
+    expect(uiResponse.status).toBe(404);
+    expect(jsonResponse.status).toBe(404);
   });
 
   it("returns a successful healthcheck response", async () => {

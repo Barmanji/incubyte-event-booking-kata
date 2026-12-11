@@ -16,7 +16,7 @@ const apiV1Prefix = "/api/v1";
 
 app.use(cors({ origin: environment.FRONTEND_ORIGIN, credentials: true }));
 app.use((request, response, next) => {
-  const isSwaggerUi = request.path.startsWith("/api/docs/") || request.path === "/api/docs";
+  const isSwaggerUi = request.path.startsWith(`${apiV1Prefix}/docs/`) || request.path === `${apiV1Prefix}/docs`;
   const helmetOptions = isSwaggerUi
     ? { contentSecurityPolicy: false as const }
     : environment.NODE_ENV === "development"
@@ -27,11 +27,11 @@ app.use((request, response, next) => {
 });
 app.use(express.json({ limit: "16kb" }));
 
-app.get("/api/docs.json", (_request, response) => {
+app.get(`${apiV1Prefix}/docs.json`, (_request, response) => {
   response.json(openApiDocument);
 });
 
-app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument, {
+app.use(`${apiV1Prefix}/docs`, swaggerUi.serve, swaggerUi.setup(openApiDocument, {
   swaggerOptions: { withCredentials: true },
 }));
 app.use(`${apiV1Prefix}/healthcheck`, healthcheckRoutes);

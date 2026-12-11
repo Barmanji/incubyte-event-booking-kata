@@ -2,8 +2,8 @@ export const getServerStartupMessages = (port: number): string[] => {
   const baseUrl = `http://localhost:${port}`;
   const links = [
     ["API v1", `${baseUrl}/api/v1`],
-    ["Swagger UI", `${baseUrl}/api/docs`],
-    ["OpenAPI JSON", `${baseUrl}/api/docs.json`],
+    ["Swagger UI", `${baseUrl}/api/v1/docs`],
+    ["OpenAPI JSON", `${baseUrl}/api/v1/docs.json`],
     ["Healthcheck", `${baseUrl}/api/v1/healthcheck`],
   ] as const;
   const labelWidth = Math.max(...links.map(([label]) => label.length));

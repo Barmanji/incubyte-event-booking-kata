@@ -46,7 +46,12 @@ api.interceptors.response.use(undefined, async (error: AxiosError<ApiError>) => 
 })
 
 export function errorMessage(error: unknown): string {
-  if (axios.isAxiosError<ApiError>(error)) return error.response?.data?.error?.message ?? 'Could not connect to the server. Try again.'
+  if (axios.isAxiosError<ApiError>(error)) {
+    const problem = error.response?.data?.error
+    if (!problem) return 'Could not connect to the server. Try again.'
+    const details = problem.details?.map(({ path, message }) => `${path}: ${message}`).join('; ')
+    return details ? `${problem.message} ${details}` : problem.message
+  }
   return error instanceof Error ? error.message : 'Something went wrong. Try again.'
 }
 export default api

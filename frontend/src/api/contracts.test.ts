@@ -34,7 +34,7 @@ it('uses server-side search and full event update fields without inventory overw
   const event = { id: 'e1', eventCode: 'TECH', name: 'Tech', venue: 'Delhi', category: 'conference', startsAt: '2030-01-01T10:00:00Z', ticketPrice: '10.00', availableSeats: 2 }
   const calls = stub({ event, events: [event] })
   const input = { eventCode: 'TECH', name: 'Tech', venue: 'Delhi', category: 'conference', startsAt: '2030-01-01T10:00:00Z', ticketPrice: '10.00' }
-  expect(await listEvents({ name: 'Tech' })).toEqual([event])
+  expect(await listEvents({ name: 'Tech', venue: '', category: '', minPrice: '' })).toEqual([event])
   await createEvent({ ...input, availableSeats: 2 })
   await updateEvent('e1', input)
   await addSeats('e1', 3)

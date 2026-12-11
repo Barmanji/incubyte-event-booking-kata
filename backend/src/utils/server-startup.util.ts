@@ -1,10 +1,25 @@
 export const getServerStartupMessages = (port: number): string[] => {
   const baseUrl = `http://localhost:${port}`;
+  const links = [
+    ["API", baseUrl],
+    ["Swagger UI", `${baseUrl}/api/docs`],
+    ["OpenAPI JSON", `${baseUrl}/api/docs.json`],
+    ["Healthcheck", `${baseUrl}/api/healthcheck`],
+  ] as const;
+  const labelWidth = Math.max(...links.map(([label]) => label.length));
+  const rows = links.map(([label, url]) => `  ${label.padEnd(labelWidth)} ${url}`);
+  const title = " Event Booking API ";
+  const contentWidth = Math.max(title.length, ...rows.map((row) => row.length)) + 2;
+  const centeredTitle = title
+    .padStart(title.length + Math.floor((contentWidth - title.length) / 2))
+    .padEnd(contentWidth);
+  const border = "─".repeat(contentWidth);
 
   return [
-    `API: ${baseUrl}`,
-    `Swagger UI: ${baseUrl}/api/docs`,
-    `OpenAPI JSON: ${baseUrl}/api/docs.json`,
-    `Healthcheck: ${baseUrl}/api/healthcheck`,
+    `╭${border}╮`,
+    `│${centeredTitle}│`,
+    `├${border}┤`,
+    ...rows.map((row) => `│${row.padEnd(contentWidth)}│`),
+    `╰${border}╯`,
   ];
 };

@@ -14,6 +14,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:test:migrate": "drizzle-kit migrate --config=drizzle.test.config.ts",
+    "db:seed:admin": "tsx src/seeds/admin.seed.ts",
     "db:studio": "drizzle-kit studio"
   },
   "keywords": [],

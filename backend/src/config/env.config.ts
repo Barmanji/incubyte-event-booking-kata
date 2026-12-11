@@ -11,6 +11,9 @@ const environmentSchema = z.object({
   ACCESS_TOKEN_EXPIRY: z.string().regex(/^[1-9]\d*[smhd]$/).default("15m"),
   REFRESH_TOKEN_SECRET: z.string().min(32),
   REFRESH_TOKEN_EXPIRY: z.string().regex(/^[1-9]\d*[smhd]$/).default("7d"),
+  ADMIN_NAME: z.string().trim().min(1).optional(),
+  ADMIN_EMAIL: z.string().trim().email().optional(),
+  ADMIN_PASSWORD: z.string().optional(),
 });
 
 const parsedEnvironment = environmentSchema.safeParse(process.env);

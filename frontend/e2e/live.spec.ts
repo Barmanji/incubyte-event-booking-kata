@@ -20,7 +20,7 @@ test('register, book, and cancel through the real backend', async ({ page }) => 
   await expect(page.getByRole('heading', { name: process.env.LIVE_EVENT_NAME ?? 'Browser Smoke Event' })).toBeVisible()
   await page.getByRole('button', { name: 'Book tickets' }).click()
   await page.getByLabel('Number of tickets').fill('2')
-  await page.getByRole('button', { name: 'Confirm booking' }).click()
+  await page.getByRole('button', { name: 'Book seats' }).click()
   await expect(page.getByText('Your booking is confirmed')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('link', { name: 'My bookings' }).click()

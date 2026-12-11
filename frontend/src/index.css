@@ -45,7 +45,6 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 }
-* { box-sizing: border-box; }
 body { margin: 0; background: var(--background); color: var(--foreground); font-family: 'Geist Variable', sans-serif; }
 button, input { font: inherit; }
 button { cursor: pointer; }

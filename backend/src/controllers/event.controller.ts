@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
-import { createEvent, deleteEvent, listUpcomingEvents, searchEvents, updateEvent } from "../services/event.service.js";
+import { addEventSeats, createEvent, deleteEvent, listUpcomingEvents, searchEvents, updateEvent } from "../services/event.service.js";
+import type { AddSeatsInput } from "../validators/booking.validator.js";
 import type { SearchEventsInput, UpdateEventInput } from "../validators/event.validator.js";
 
 export const create: RequestHandler = async (request, response, next) => {
@@ -43,6 +44,16 @@ export const remove: RequestHandler = async (_request, response, next) => {
     const { id } = response.locals.validatedParams as { id: string };
     await deleteEvent(id);
     response.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const addSeats: RequestHandler = async (request, response, next) => {
+  try {
+    const { id } = response.locals.validatedParams as { id: string };
+    const { seats } = request.body as AddSeatsInput;
+    response.status(200).json({ event: await addEventSeats(id, seats) });
   } catch (error) {
     next(error);
   }

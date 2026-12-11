@@ -98,3 +98,20 @@ export const deleteEvent = async (id: string) => db.transaction(async (transacti
     throw error;
   }
 });
+
+export const addEventSeats = async (id: string, seats: number) => {
+  try {
+    const [event] = await db.update(events)
+      .set({ availableSeats: sql`${events.availableSeats} + ${seats}`, updatedAt: new Date() })
+      .where(eq(events.id, id))
+      .returning();
+    if (!event) throw new AppError(404, "EVENT_NOT_FOUND", "The event was not found.");
+    return event;
+  } catch (error) {
+    const databaseError = getPostgresError(error);
+    if (databaseError.code === "22003") {
+      throw new AppError(409, "SEAT_LIMIT_EXCEEDED", "Adding these seats would exceed the event inventory limit.");
+    }
+    throw error;
+  }
+};

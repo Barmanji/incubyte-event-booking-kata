@@ -24,3 +24,15 @@ export const validateQuery = (schema: ZodType): RequestHandler => (request, resp
   response.locals.validatedQuery = result.data;
   next();
 };
+
+export const validateParams = (schema: ZodType): RequestHandler => (request, response, next) => {
+  const result = schema.safeParse(request.params);
+
+  if (!result.success) {
+    next(result.error);
+    return;
+  }
+
+  response.locals.validatedParams = result.data;
+  next();
+};

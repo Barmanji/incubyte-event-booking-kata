@@ -87,3 +87,54 @@ export const eventSearchPath = {
     },
   },
 } as const;
+
+const eventIdParameter = { in: "path", name: "id", required: true, schema: { type: "string", format: "uuid" } } as const;
+
+export const eventItemPath = {
+  put: {
+    tags: ["Events"],
+    summary: "Replace editable event details",
+    description: "Administrator only. Send every editable field. Inventory cannot be changed here. Events with confirmed bookings can only be rescheduled to a future time.",
+    security: [{ bearerAuth: [] }],
+    parameters: [eventIdParameter],
+    requestBody: {
+      required: true,
+      content: { "application/json": { schema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["eventCode", "name", "venue", "category", "startsAt", "ticketPrice"],
+        properties: {
+          eventCode: { type: "string", minLength: 1, maxLength: 100 },
+          name: { type: "string", minLength: 1, maxLength: 255 },
+          venue: { type: "string", minLength: 1, maxLength: 255 },
+          category: { type: "string", minLength: 1, maxLength: 100 },
+          startsAt: { type: "string", format: "date-time", example: "2027-03-15T10:00:00+05:30" },
+          ticketPrice: { type: "string", pattern: "^\\d{1,10}(\\.\\d{1,2})?$", example: "499.00" },
+        },
+      } } },
+    },
+    responses: {
+      "200": { description: "Event updated." },
+      "400": { description: "Invalid event ID or request body." },
+      "401": { description: "Access token missing, invalid, or expired." },
+      "403": { description: "Administrator access is required." },
+      "404": { description: "Event not found." },
+      "409": { description: "Duplicate event code or invalid reschedule with confirmed bookings." },
+    },
+  },
+  delete: {
+    tags: ["Events"],
+    summary: "Delete an event without booking history",
+    description: "Administrator only. Events with any booking history are retained and deletion returns 409.",
+    security: [{ bearerAuth: [] }],
+    parameters: [eventIdParameter],
+    responses: {
+      "204": { description: "Event deleted." },
+      "400": { description: "Invalid event ID." },
+      "401": { description: "Access token missing, invalid, or expired." },
+      "403": { description: "Administrator access is required." },
+      "404": { description: "Event not found." },
+      "409": { description: "Event has booking history." },
+    },
+  },
+} as const;

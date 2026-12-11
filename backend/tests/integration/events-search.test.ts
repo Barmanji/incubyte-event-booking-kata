@@ -22,6 +22,7 @@ const { pool } = createDatabase(testDatabaseUrl);
 const adminEmail = `search-admin-${randomUUID()}@example.test`;
 const adminPassword = "search-admin-password-123";
 const eventCodes = ["TECH-SUMMIT", "TECH-WORKSHOP", "LIVE-MUSIC"].map((code) => `${code}-${randomUUID()}`.toUpperCase());
+const conferenceCategory = `conference-${randomUUID()}`;
 let adminId: string;
 let accessToken: string;
 
@@ -35,8 +36,8 @@ beforeAll(async () => {
   accessToken = login.body.accessToken;
 
   const fixtures = [
-    { code: eventCodes[0]!, name: "Technology Summit", venue: "Central Hall", category: "conference", startsAt: "2027-03-15T10:00:00+05:30", price: "499.00" },
-    { code: eventCodes[1]!, name: "Tech Skills Workshop", venue: "Central Hall", category: "Conference", startsAt: "2027-03-20T10:00:00+05:30", price: "250.50" },
+    { code: eventCodes[0]!, name: "Technology Summit", venue: "Central Hall", category: conferenceCategory, startsAt: "2027-03-15T10:00:00+05:30", price: "499.00" },
+    { code: eventCodes[1]!, name: "Tech Skills Workshop", venue: "Central Hall", category: conferenceCategory, startsAt: "2027-03-20T10:00:00+05:30", price: "250.50" },
     { code: eventCodes[2]!, name: "Live Music Night", venue: "Grand Arena", category: "concert", startsAt: "2027-04-15T20:00:00+05:30", price: "900.00" },
   ];
 
@@ -71,7 +72,7 @@ describe("GET /api/events/search", () => {
       .set("Authorization", `Bearer ${accessToken}`);
     expect(venue.body.events.map((event: { eventCode: string }) => event.eventCode)).toEqual([eventCodes[2]]);
 
-    const category = await request(app).get("/api/events/search").query({ category: "CONFERENCE" })
+    const category = await request(app).get("/api/events/search").query({ category: conferenceCategory.toUpperCase() })
       .set("Authorization", `Bearer ${accessToken}`);
     expect(category.body.events.map((event: { eventCode: string }) => event.eventCode)).toEqual(eventCodes.slice(0, 2));
   });

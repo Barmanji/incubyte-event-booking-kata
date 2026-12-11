@@ -32,6 +32,19 @@ export const createEventSchema = z.object({
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 
+export const updateEventSchema = z.object({
+  eventCode: eventCodeSchema,
+  name: z.string().trim().min(1).max(255),
+  venue: z.string().trim().min(1).max(255),
+  category: z.string().trim().min(1).max(100),
+  startsAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+  ticketPrice: ticketPriceSchema,
+}).strict();
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+export const eventIdParamsSchema = z.object({ id: z.uuid() }).strict();
+
 export const searchEventsSchema = z.object({
   name: z.string().trim().min(1).max(255).optional(),
   venue: z.string().trim().min(1).max(255).optional(),

@@ -1,18 +1,26 @@
-import { and, asc, gte, gt, ilike, lte, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gte, gt, ilike, lte, lt, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
+import { bookings } from "../db/schema/bookings.schema.js";
 import { events } from "../db/schema/events.schema.js";
 import { AppError } from "../utils/app-error.util.js";
-import type { CreateEventInput, SearchEventsInput } from "../validators/event.validator.js";
+import type { CreateEventInput, SearchEventsInput, UpdateEventInput } from "../validators/event.validator.js";
+
+const getPostgresError = (error: unknown): { code?: unknown; constraint?: unknown } => {
+  const cause = typeof error === "object" && error !== null && "cause" in error ? error.cause : error;
+  if (typeof cause !== "object" || cause === null) return {};
+  return {
+    ...( "code" in cause ? { code: cause.code } : {}),
+    ...( "constraint" in cause ? { constraint: cause.constraint } : {}),
+  };
+};
 
 export const createEvent = async (input: CreateEventInput) => {
   try {
     const [event] = await db.insert(events).values(input).returning();
     return event;
   } catch (error) {
-    if (
-      typeof error === "object" && error !== null && "code" in error && error.code === "23505" &&
-      "constraint" in error && error.constraint === "events_event_code_unique"
-    ) {
+    const databaseError = getPostgresError(error);
+    if (databaseError.code === "23505" && databaseError.constraint === "events_event_code_unique") {
       throw new AppError(409, "EVENT_CODE_ALREADY_EXISTS", "An event with this code already exists.");
     }
 
@@ -43,3 +51,50 @@ export const searchEvents = async (filters: SearchEventsInput) => {
 
   return db.select().from(events).where(and(...conditions)).orderBy(asc(events.startsAt));
 };
+
+export const updateEvent = async (id: string, input: UpdateEventInput) => {
+  try {
+    return await db.transaction(async (transaction) => {
+      const [currentEvent] = await transaction.select().from(events).where(eq(events.id, id)).for("update");
+      if (!currentEvent) throw new AppError(404, "EVENT_NOT_FOUND", "The event was not found.");
+
+      const [confirmedBooking] = await transaction.select({ id: bookings.id }).from(bookings)
+        .where(and(eq(bookings.eventId, id), eq(bookings.status, "CONFIRMED"))).limit(1);
+      const isRescheduled = input.startsAt.getTime() !== currentEvent.startsAt.getTime();
+      if (confirmedBooking && isRescheduled && input.startsAt.getTime() <= Date.now()) {
+        throw new AppError(409, "RESCHEDULE_REQUIRES_FUTURE_TIME", "An event with confirmed bookings can only be rescheduled to a future time.");
+      }
+
+      const [updatedEvent] = await transaction.update(events).set({ ...input, updatedAt: new Date() })
+        .where(eq(events.id, id)).returning();
+      return updatedEvent!;
+    });
+  } catch (error) {
+    const databaseError = getPostgresError(error);
+    if (databaseError.code === "23505" && databaseError.constraint === "events_event_code_unique") {
+      throw new AppError(409, "EVENT_CODE_ALREADY_EXISTS", "An event with this code already exists.");
+    }
+    throw error;
+  }
+};
+
+export const deleteEvent = async (id: string) => db.transaction(async (transaction) => {
+  const [event] = await transaction.select({ id: events.id }).from(events).where(eq(events.id, id)).for("update");
+  if (!event) throw new AppError(404, "EVENT_NOT_FOUND", "The event was not found.");
+
+  const [existingBooking] = await transaction.select({ id: bookings.id }).from(bookings)
+    .where(eq(bookings.eventId, id)).limit(1);
+  if (existingBooking) {
+    throw new AppError(409, "EVENT_HAS_BOOKINGS", "Events with booking history cannot be deleted.");
+  }
+
+  try {
+    await transaction.delete(events).where(eq(events.id, id));
+  } catch (error) {
+    const databaseError = getPostgresError(error);
+    if (databaseError.code === "23503" && databaseError.constraint === "bookings_event_id_events_id_fk") {
+      throw new AppError(409, "EVENT_HAS_BOOKINGS", "Events with booking history cannot be deleted.");
+    }
+    throw error;
+  }
+});

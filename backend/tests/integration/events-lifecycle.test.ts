@@ -95,7 +95,7 @@ describe("event update and deletion", () => {
       startsAt: new Date(Date.now() + 86_400_000).toISOString(),
       ticketPrice: "25.00",
     });
-    expect(duplicate.status).toBe(409);
+    expect(duplicate.status, JSON.stringify(duplicate.body)).toBe(409);
     expect(duplicate.body.error.code).toBe("EVENT_CODE_ALREADY_EXISTS");
 
     const inventoryOverride = await request(app).put(`/api/events/${second.id}`).set("Authorization", `Bearer ${accessToken}`).send({

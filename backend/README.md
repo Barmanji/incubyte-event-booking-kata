@@ -1,41 +1,48 @@
 # Backend
 
-The backend is a TypeScript Express API backed by PostgreSQL and Drizzle ORM. Authentication is implemented through Stage 10. Event and booking endpoints remain planned work.
+TypeScript, Express, Drizzle ORM, and PostgreSQL power the API. The code follows the request path below, keeping HTTP concerns in controllers and business rules and transaction boundaries in services.
+
+```mermaid
+flowchart LR
+  Route --> Middleware[Validation and access checks]
+  Middleware --> Controller
+  Controller --> Service
+  Service --> Drizzle
+  Drizzle --> PostgreSQL[(PostgreSQL)]
+```
 
 ## Structure
 
 ```text
 src/
-├── config/          # Validated runtime configuration
+├── config/          # Validated environment configuration
 ├── controllers/     # HTTP request and response handling
-├── db/schema/       # Drizzle tables, constraints, and relations
+├── db/schema/       # Three Drizzle tables, constraints, and relations
 ├── db/migrations/   # Generated, committed PostgreSQL migrations
-├── middlewares/     # Request validation, auth, authorization, errors, Origin checks
-├── routes/          # Healthcheck and authentication endpoints
-├── seeds/           # Administrator seed command
-├── services/        # Registration, login, and session business logic
-├── swagger_docs/    # OpenAPI paths and schemas
-├── utils/           # Passwords, JWTs, cookies, and application errors
+├── middlewares/     # Auth, role checks, validation, errors, Origin, rate limit
+├── routes/          # Auth, event, booking, and healthcheck routes
+├── seeds/           # Controlled administrator seed
+├── services/        # Authentication, event, and booking business rules
+├── swagger_docs/    # OpenAPI endpoint descriptions
+├── utils/           # Tokens, passwords, cookies, application errors
 └── validators/      # Zod request schemas
 ```
 
-The database currently defines `users`, `events`, and `bookings`. The authentication API currently implements `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`, and `GET /api/auth/me`. Interactive documentation is available at `/api/docs`; the OpenAPI JSON is at `/api/docs.json`.
+## Local commands
 
-## Development
-
-From the repository root, install the workspace dependencies with `pnpm install`. Copy `backend/.env.example` to `backend/.env`, then configure separate PostgreSQL URLs and distinct random access-token and refresh-token secrets. Do not commit `.env` or share its contents.
+From the repository root, copy `backend/.env.example` to `backend/.env`, configure PostgreSQL and token secrets, then run:
 
 ```bash
 pnpm --filter backend dev
+pnpm --filter backend db:migrate
+pnpm --filter backend db:test:migrate
+pnpm --filter backend db:seed:admin
 pnpm --filter backend typecheck
 pnpm --filter backend test
 pnpm --filter backend test:coverage
 pnpm --filter backend build
-pnpm --filter backend start
 ```
 
-`pnpm --filter backend db:migrate` applies development migrations. `pnpm --filter backend db:test:migrate` applies the same committed migrations to `TEST_DATABASE_URL`; the runtime configuration rejects using the same database name for tests and development. Run `pnpm --filter backend db:seed:admin` to create the configured administrator. It leaves an existing ADMIN unchanged and refuses to promote or reset an existing USER.
+`dev` starts the backend Compose service and watches `src/index.ts`. Startup prints the bound API address, Swagger UI, OpenAPI JSON, and healthcheck URLs. The test configuration refuses to use the same database name as development. Migrations are committed; do not replace them with `drizzle-kit push`.
 
-## Testing and changes
-
-Integration tests use Vitest, Supertest, and the dedicated PostgreSQL test database. Add a focused failing test before changing behavior, verify the failure, implement the smallest passing change, then run the relevant tests and typecheck. Keep migrations reviewable and never use `drizzle-kit push` as a substitute. Every AI-assisted commit includes its co-author trailer; see the root README's **My AI Usage** section for the review process.
+The seed leaves an existing ADMIN unchanged and refuses to promote a USER or reset credentials. Integration tests use the isolated PostgreSQL database. The frontend directory is outside this backend implementation phase.

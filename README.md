@@ -1,94 +1,102 @@
 # Incubyte Event Ticket Booking System
 
-A full-stack event ticket booking application, built as a craft-focused project for the Incubyte Software Craftsperson Apprentice assessment. The goal is to make booking rules clear, protect seat inventory, and keep each change small enough to explain and verify.
+This is my take-home project for the Incubyte Software Craftsperson Apprentice assessment. I am building it around a simple promise: a confirmed booking should mean the seats are reserved, the price is remembered, and the booking can be explained later. The backend is implemented; the frontend remains a starter scaffold and has not been changed in this backend phase.
 
-> **Project status:** early scaffold. The frontend is still the Vite starter screen, and the backend does not yet expose the booking API. The feature descriptions below are the intended product behavior, not a claim that it is implemented.
-
-## Product at a glance
-
-People will be able to discover events, book seats, and manage their bookings. Administrators will manage events and inventory. The system is expected to enforce ownership and role permissions, prevent overselling, and preserve the price paid when a booking is made.
+## How the pieces fit
 
 ```mermaid
 flowchart LR
-  Visitor[Visitor] --> Web[React web app]
-  Customer[Customer] --> Web
-  Admin[Administrator] --> Web
-  Web -->|REST over HTTP| API[Express API]
-  API --> DB[(PostgreSQL)]
+  Client[Browser or API client] -->|REST and JWT| Routes[Express routes]
+  Routes --> Middleware[Validation, authentication, authorization]
+  Middleware --> Controllers[HTTP controllers]
+  Controllers --> Services[Booking, event, and auth rules]
+  Services -->|Drizzle queries and transactions| PostgreSQL[(PostgreSQL)]
+  Client -->|Interactive API reference| Swagger[Swagger UI]
+  Swagger --> Routes
 ```
 
-## Repository layout
+Bookings connect users and events. The original ticket price is stored with each booking, so event price changes do not rewrite history.
 
-| Path | Purpose |
-| --- | --- |
-| `frontend/` | React, Vite, TypeScript, Tailwind CSS, and UI components |
-| `backend/` | Express and TypeScript API scaffold, with Vitest and Supertest tests |
-| `pnpm-workspace.yaml` | Declares the frontend and backend workspace packages |
+```mermaid
+erDiagram
+  USERS ||--o{ BOOKINGS : makes
+  EVENTS ||--o{ BOOKINGS : receives
+  USERS {
+    uuid id PK
+    string email UK
+    string role
+  }
+  EVENTS {
+    uuid id PK
+    string event_code UK
+    timestamptz starts_at
+    numeric ticket_price
+    integer available_seats
+  }
+  BOOKINGS {
+    uuid id PK
+    uuid user_id FK
+    uuid event_id FK
+    integer quantity
+    numeric total_price
+    string status
+  }
+```
 
-See the [frontend guide](frontend/README.md) and [backend guide](backend/README.md) for package-specific commands and notes.
+For booking and cancellation, PostgreSQL performs the inventory change and booking write in one transaction. Inventory updates use database arithmetic, and booking totals use PostgreSQL `numeric` arithmetic.
 
-## Get started
+## What works
 
-Requirements: Node.js compatible with the installed toolchain and pnpm `12.28.0`.
+- JWT access tokens, rotating refresh tokens in HttpOnly cookies, current-user lookup, logout, and database-backed role checks.
+- Admin event creation, full editable updates, deletion when no booking history exists, upcoming-event listing, and combined search filters.
+- Ticket booking, seat additions, personal booking history, and owner-only cancellation before the event starts.
+- Swagger UI and OpenAPI JSON, including authentication and booking routes.
+
+Event codes are trimmed and uppercased, with case-insensitive uniqueness. Free events are allowed. Search and the upcoming list omit started events, and started events cannot be booked. Event deletion returns `409 EVENT_HAS_BOOKINGS` when any booking history exists. Inventory changes use the dedicated add-seats endpoint, not event updates.
+
+## Run locally
+
+Use Node.js with pnpm `12.28.0`. Copy `backend/.env.example` to `backend/.env`, set separate development and test PostgreSQL URLs, and provide distinct random access-token and refresh-token secrets. Keep `.env` private.
 
 ```bash
 pnpm install
-```
-
-Run either package in a separate terminal:
-
-```bash
-pnpm --filter frontend dev
+docker compose -f backend/docker-compose.yml up -d
+pnpm --filter backend db:migrate
+pnpm --filter backend db:test:migrate
 pnpm --filter backend dev
 ```
 
-The frontend Vite server is available at the URL printed by Vite, usually `http://localhost:5173`. The backend is currently a scaffold; its entry point and API routes still need implementation. Database configuration and migrations are also not set up yet.
+The development command starts the configured database container and API. On startup, the API prints its actual port and links. With the default port, the API is at `http://localhost:8000`, Swagger UI at `http://localhost:8000/api/docs`, OpenAPI JSON at `http://localhost:8000/api/docs.json`, and healthcheck at `http://localhost:8000/api/healthcheck`.
 
-## Quality checks
+Create the configured administrator with `pnpm --filter backend db:seed:admin`. The seed leaves an existing administrator unchanged and fails safely if the email belongs to a regular user.
+
+## API overview
+
+All event and booking routes require a Bearer access token. Authentication uses a refresh cookie; the browser sends it automatically to refresh and logout routes.
+
+| Area | Routes |
+| --- | --- |
+| Authentication | `POST /api/auth/register`, `/login`, `/refresh`, `/logout`; `GET /api/auth/me` |
+| Events | `GET /api/events`, `GET /api/events/search`; admin `POST /api/events`, `PUT /api/events/:id`, `DELETE /api/events/:id` |
+| Inventory and bookings | `POST /api/events/:id/book`, admin `POST /api/events/:id/add-seats`, `GET /api/bookings/me`, `POST /api/bookings/:id/cancel` |
+
+Booking requests use `{ "tickets": 2 }`. Prices are decimal strings in API responses, for example `"39.90"`. Errors use `{ "error": { "code": "...", "message": "...", "details": [] } }` when field details are available.
+
+## Checks
 
 ```bash
-pnpm --filter frontend lint
-pnpm --filter frontend build
 pnpm --filter backend typecheck
 pnpm --filter backend test
+pnpm --filter backend test:coverage
 pnpm --filter backend build
 ```
 
-The root `test` script is a placeholder. Run checks from the relevant package as shown above.
-
-## Booking flow and invariants
-
-The intended booking operation validates the request, then creates the booking and deducts seats as one database transaction. Cancellation should similarly change booking status and restore seats atomically.
-
-```mermaid
-sequenceDiagram
-  actor Customer
-  participant Web as React app
-  participant API as Express API
-  participant DB as PostgreSQL
-  Customer->>Web: Choose event and ticket quantity
-  Web->>API: Submit booking request
-  API->>API: Authenticate and validate request
-  API->>DB: Create booking and reserve seats atomically
-  DB-->>API: Commit or reject
-  API-->>Web: Booking result
-  Web-->>Customer: Show confirmation or actionable error
-```
-
-Core rules include positive ticket quantities, no booking of past events, no booking beyond available inventory, owner-only cancellation before the event starts, and no duplicate cancellation. Search is intended to support event name, venue, category, date range, and price range.
-
-## Technology
-
-- **Frontend:** React, Vite, TypeScript, Tailwind CSS, React Router, TanStack Query, Axios, React Hook Form, Zod, and shadcn/ui components.
-- **Backend:** Node.js, Express, TypeScript, PostgreSQL, Drizzle ORM, Zod, JWT, and bcrypt.
-- **Workspace and tests:** pnpm workspaces, Vitest, Supertest, React Testing Library, and Playwright dependencies.
-
-## Engineering approach
-
-Build behavior in small increments. Write a focused failing test first, make the smallest change that passes, then refactor while keeping checks green. Discuss ambiguous product rules, such as what happens to bookings when an event is deleted, before encoding a decision.
+Integration tests use the isolated PostgreSQL test database, not an in-memory substitute. The latest recorded run is in [backend/reports/test-report.md](backend/reports/test-report.md). Rate limiting uses an in-process store, so a multi-instance deployment should use a shared store and configure trusted proxy hops deliberately.
 
 ## My AI Usage
 
-I used ChatGPT (OpenAI) as a pair-programming assistant to inspect the existing repository, draft tests and implementation for PostgreSQL schemas and authentication, review configuration and security trade-offs, and update project documentation. I also used it to research current official guidance for bcrypt, JWT validation, Drizzle queries, Helmet, and Swagger UI.
+I used ChatGPT (OpenAI Codex) to inspect repository structure, explore implementation options, draft focused tests and code, diagnose test failures, and improve documentation. I also used web search to check current framework and rate-limiting guidance, preferring official documentation where available.
 
-I reviewed the repository structure and diffs, corrected an incorrect middleware directory choice, and required integration tests against the dedicated PostgreSQL test database before treating the behavior as complete. The backend suite, TypeScript typecheck, and build were run for the authentication stages. AI sped up small implementation and test iterations, but it also made mistakes that needed correction. I made the product and security decisions, checked the behavior against the assessment, and remain responsible for explaining every committed choice.
+AI output was a starting point. I reviewed the changed files, required the tests to run against PostgreSQL, and used failures to correct mistakes. For example, an integration test showed that a PostgreSQL clock expression arrived as text through the selected Drizzle expression, so I changed the comparison to parse that timestamp explicitly. I chose the business rules, reviewed transaction boundaries and security behavior, and remain responsible for each implementation decision.
+
+AI-assisted commits include the required Codex co-author trailer. The repository currently has no `prompts/` directory or exported conversation-history files. I cannot reconstruct an exact platform export from this checkout; the original unedited session exports still need to be added to `prompts/` before submission if the assessment requires them.

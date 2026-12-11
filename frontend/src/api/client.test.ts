@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import api, { getAccessToken, invalidateSession, refreshAccessToken } from './client'
+import api, { errorMessage, getAccessToken, invalidateSession, refreshAccessToken } from './client'
 
 const originalAdapter = api.defaults.adapter
 afterEach(() => { api.defaults.adapter = originalAdapter; invalidateSession() })
@@ -25,4 +25,9 @@ it('does not restore a token after the session was invalidated', async () => {
   complete?.({ accessToken: 'stale-token' })
   await expect(refresh).rejects.toThrow('Session changed during refresh')
   expect(getAccessToken()).toBeNull()
+})
+
+it('shows backend field details with validation errors', () => {
+  const error = { isAxiosError: true, response: { data: { error: { code: 'VALIDATION_ERROR', message: 'Invalid request.', details: [{ path: 'ticketPrice', message: 'Enter a valid price' }] } } } }
+  expect(errorMessage(error)).toBe('Invalid request. ticketPrice: Enter a valid price')
 })

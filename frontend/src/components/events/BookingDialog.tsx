@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
+import { GlassActionButton } from '@/components/liquid-glass/glass-action-button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -17,8 +17,6 @@ export function BookingDialog({ event, open, onOpenChange }: { event: Event; ope
     queryClient.invalidateQueries({ queryKey: ['events'] })
     queryClient.invalidateQueries({ queryKey: ['bookings'] })
     toast.success('Your booking is confirmed')
-    onOpenChange(false)
-    setQuantity('1')
   }, onError: (error) => toast.error(errorMessage(error)) })
   const count = Number(quantity)
   const valid = /^\d+$/.test(quantity) && Number.isSafeInteger(count) && count >= 1 && count <= event.availableSeats
@@ -28,7 +26,7 @@ export function BookingDialog({ event, open, onOpenChange }: { event: Event; ope
     <p id="ticket-hint" className="text-sm muted">{event.availableSeats} seats available · {formatMoney(event.ticketPrice)} each</p>
     <div className="divider pt-4 flex justify-between font-semibold"><span>Estimated total</span><span>{valid ? formatMoney(multiplyMoney(event.ticketPrice, count)) : '—'}</span></div>
     {!valid && <p role="alert" className="field-error">Choose a whole number from 1 to {event.availableSeats}.</p>}
-    <Button className="h-12" disabled={!valid || mutation.isPending} onClick={() => mutation.mutate(count)}>{mutation.isPending ? 'Booking…' : 'Confirm booking'}</Button>
+    <GlassActionButton size="lg" material="tinted" className="bg-primary text-white justify-self-start" disabled={!valid || mutation.isPending} onAction={() => mutation.mutateAsync(count)} pendingLabel="Booking…" successLabel="Booked" errorLabel="Try booking again" resetKey={event.id}>Confirm booking</GlassActionButton>
     <p className="text-xs muted">Availability and final price are confirmed by the server.</p>
   </DialogContent></Dialog>
 }

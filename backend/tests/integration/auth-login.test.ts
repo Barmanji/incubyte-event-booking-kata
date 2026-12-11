@@ -1,7 +1,8 @@
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import request from "supertest";
+import bcrypt from "bcrypt";
 import app from "../../src/app.js";
 import { createDatabase } from "../../src/db/index.js";
 
@@ -92,5 +93,21 @@ describe("POST /api/v1/auth/login", () => {
     expect(unknown.status).toBe(401);
     expect(unknown.body.error.code).toBe("INVALID_CREDENTIALS");
     expect(unknown.body.error.message).toBe("Email or password is incorrect.");
+  });
+
+  it("performs a password comparison even when the email is unknown", async () => {
+    const compare = vi.spyOn(bcrypt, "compare");
+
+    try {
+      const response = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin).send({
+        email: `missing-${randomUUID()}@example.test`,
+        password,
+      });
+
+      expect(response.status).toBe(401);
+      expect(compare).toHaveBeenCalledOnce();
+    } finally {
+      compare.mockRestore();
+    }
   });
 });

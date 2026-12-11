@@ -8,6 +8,8 @@ import { comparePassword, hashPassword } from "../utils/password.util.js";
 import { expiryToMilliseconds, environment } from "../config/env.config.js";
 import { generateAccessToken, generateRefreshToken, hashRefreshToken, verifyRefreshToken } from "../utils/token.util.js";
 
+const dummyPasswordHash = hashPassword("unregistered-user-password");
+
 export const registerUser = async ({ name, email, password }: RegisterUserInput) => {
   const normalizedEmail = email.trim().toLowerCase();
   const passwordHash = await hashPassword(password);
@@ -97,7 +99,8 @@ export const loginUser = async ({ email, password }: LoginUserInput) => {
   const normalizedEmail = email.trim().toLowerCase();
   const [user] = await db.select().from(users).where(sql`lower(${users.email}) = ${normalizedEmail}`).limit(1);
 
-  if (!user || !(await comparePassword(password, user.passwordHash))) {
+  const passwordMatches = await comparePassword(password, user ? user.passwordHash : await dummyPasswordHash);
+  if (!user || !passwordMatches) {
     throw new AppError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
   }
 

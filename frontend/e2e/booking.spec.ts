@@ -50,8 +50,16 @@ test('login, find an event, book, and cancel with the frontend API contract', as
   await page.getByRole('button', { name: 'Book tickets' }).click()
   await page.getByLabel('Number of tickets').fill('2')
   await expect(page.getByText('₹999.98')).toBeVisible()
-  if (process.env.CAPTURE_DOCS) await page.screenshot({ path: '../docs/images/frontend-booking.png', fullPage: true, animations: 'disabled' })
-  await page.getByRole('button', { name: 'Confirm booking' }).click()
+  const labelFits = await page.getByRole('button', { name: 'Book seats' }).evaluate((button) => {
+    const label = button.querySelector('span')
+    return !!label && label.scrollWidth <= label.clientWidth
+  })
+  expect(labelFits).toBe(true)
+  if (process.env.CAPTURE_DOCS) {
+    await page.waitForTimeout(500) // Let the installed glass label finish its width transition before capture.
+    await page.screenshot({ path: '../docs/images/frontend-booking.png', fullPage: true, animations: 'disabled' })
+  }
+  await page.getByRole('button', { name: 'Book seats' }).click()
   await expect(page.getByText('Your booking is confirmed')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).not.toBeVisible()

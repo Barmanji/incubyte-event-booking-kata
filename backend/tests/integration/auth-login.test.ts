@@ -1,0 +1,70 @@
+import "dotenv/config";
+import { randomUUID } from "node:crypto";
+import { afterAll, describe, expect, it } from "vitest";
+import request from "supertest";
+import app from "../../src/app.js";
+import { createDatabase } from "../../src/db/index.js";
+
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+const applicationDatabaseUrl = process.env.DATABASE_URL;
+
+if (!testDatabaseUrl || !applicationDatabaseUrl) {
+  throw new Error("TEST_DATABASE_URL and DATABASE_URL are required for auth integration tests.");
+}
+
+if (new URL(testDatabaseUrl).pathname === new URL(applicationDatabaseUrl).pathname) {
+  throw new Error("Auth integration tests require a database separate from DATABASE_URL.");
+}
+
+const { pool } = createDatabase(testDatabaseUrl);
+const password = "example-password";
+
+afterAll(async () => {
+  await pool.end();
+});
+
+describe("POST /api/auth/login", () => {
+  it("issues an access token and an HttpOnly refresh cookie for valid credentials", async () => {
+    const email = `login-${randomUUID()}@example.test`;
+
+    try {
+      const registration = await request(app).post("/api/auth/register").send({
+        name: "Login User",
+        email,
+        password,
+      });
+      expect(registration.status).toBe(201);
+
+      const response = await request(app).post("/api/auth/login").send({ email, password });
+
+      expect(response.status).toBe(200);
+      expect(response.body.accessToken).toEqual(expect.any(String));
+      expect(response.body.user).toMatchObject({ id: registration.body.user.id, email, role: "USER" });
+      expect(response.body.user).not.toHaveProperty("passwordHash");
+      expect(response.body).not.toHaveProperty("refreshToken");
+      expect(response.headers["set-cookie"]).toEqual(expect.arrayContaining([
+        expect.stringContaining("HttpOnly"),
+        expect.stringContaining("Path=/api/auth"),
+      ]));
+
+      const stored = await pool.query<{ refresh_token_hash: string | null }>(
+        "SELECT refresh_token_hash FROM users WHERE email = $1",
+        [email],
+      );
+      expect(stored.rows[0]?.refresh_token_hash).toMatch(/^[a-f0-9]{64}$/);
+    } finally {
+      await pool.query("DELETE FROM users WHERE email = $1", [email]);
+    }
+  });
+
+  it("uses one generic error for an unknown email and an incorrect password", async () => {
+    const unknown = await request(app).post("/api/auth/login").send({
+      email: `missing-${randomUUID()}@example.test`,
+      password,
+    });
+
+    expect(unknown.status).toBe(401);
+    expect(unknown.body.error.code).toBe("INVALID_CREDENTIALS");
+    expect(unknown.body.error.message).toBe("Email or password is incorrect.");
+  });
+});

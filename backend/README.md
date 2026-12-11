@@ -1,65 +1,41 @@
 # Backend
 
-The backend will own authentication, event management, booking rules, and persistence for the ticket booking system. It uses Express and TypeScript, with PostgreSQL accessed through Drizzle ORM.
-
-> **Current state:** scaffold only. `src/app.ts` exports an empty Express app, and the integration test describes a health check route that is not implemented yet. There is no database schema or environment template in the repository.
+The backend is a TypeScript Express API backed by PostgreSQL and Drizzle ORM. Authentication is implemented through Stage 10. Event and booking endpoints remain planned work.
 
 ## Structure
 
 ```text
-backend/
-├── src/
-│   ├── config/          # Runtime configuration
-│   ├── controllers/     # Current health check controller scaffold
-│   ├── db/              # Database connection scaffold
-│   ├── routes/          # Current health check route scaffold
-│   ├── app.ts           # Express app configuration
-│   └── index.ts         # Application entry point
-└── tests/integration/  # API integration tests (Vitest + Supertest)
+src/
+├── config/          # Validated runtime configuration
+├── controllers/     # HTTP request and response handling
+├── db/schema/       # Drizzle tables, constraints, and relations
+├── db/migrations/   # Generated, committed PostgreSQL migrations
+├── middlewares/     # Request validation, auth, authorization, errors, Origin checks
+├── routes/          # Healthcheck and authentication endpoints
+├── seeds/           # Administrator seed command
+├── services/        # Registration, login, and session business logic
+├── swagger_docs/    # OpenAPI paths and schemas
+├── utils/           # Passwords, JWTs, cookies, and application errors
+└── validators/      # Zod request schemas
 ```
 
-The directories reflect the current scaffold and may evolve as features are organized around the event booking domain.
+The database currently defines `users`, `events`, and `bookings`. The authentication API currently implements `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`, and `GET /api/auth/me`. Interactive documentation is available at `/api/docs`; the OpenAPI JSON is at `/api/docs.json`.
 
 ## Development
 
-From the repository root, install dependencies once:
+From the repository root, install the workspace dependencies with `pnpm install`. Copy `backend/.env.example` to `backend/.env`, then configure separate PostgreSQL URLs and distinct random access-token and refresh-token secrets. Do not commit `.env` or share its contents.
 
 ```bash
-pnpm install
-```
-
-Backend commands:
-
-```bash
-pnpm --filter backend dev          # Run with tsx watch
-pnpm --filter backend typecheck    # Type-check without emitting files
-pnpm --filter backend test         # Run Vitest once
-pnpm --filter backend test:watch   # Run Vitest in watch mode
+pnpm --filter backend dev
+pnpm --filter backend typecheck
+pnpm --filter backend test
 pnpm --filter backend test:coverage
-pnpm --filter backend build        # Compile TypeScript to dist/
-pnpm --filter backend start        # Start compiled output
+pnpm --filter backend build
+pnpm --filter backend start
 ```
 
-Database scripts are available for Drizzle generation, migration, and studio, but database schema and configuration must be added before they can be used:
+`pnpm --filter backend db:migrate` applies development migrations. `pnpm --filter backend db:test:migrate` applies the same committed migrations to `TEST_DATABASE_URL`; the runtime configuration rejects using the same database name for tests and development. Run `pnpm --filter backend db:seed:admin` to create the configured administrator. It leaves an existing ADMIN unchanged and refuses to promote or reset an existing USER.
 
-```bash
-pnpm --filter backend db:generate
-pnpm --filter backend db:migrate
-pnpm --filter backend db:studio
-```
+## Testing and changes
 
-## Intended API
-
-The planned REST API includes registration and login, event listing/search and admin event management, booking creation, admin seat additions, a user's bookings, and owner-only cancellation. These endpoints are not implemented yet. Authentication is intended to use JWTs, with bcrypt password hashing and role-based authorization.
-
-## Booking safety
-
-When implementing bookings, keep seat deduction and booking creation in one PostgreSQL transaction. Use database constraints and concurrency-safe inventory updates to prevent overselling. Cancellation should atomically transition a confirmed booking and restore seats once. Persist the charged total on each booking so later event price changes do not rewrite history.
-
-Use integer minor units or an appropriate decimal representation for money. Store and compare event timestamps consistently, preferably as timezone-aware values. Return clear validation and authorization errors without leaking secrets.
-
-## Tests
-
-Integration tests live in `tests/integration/` and use Vitest with Supertest. Name test files `*.test.ts` and describe observable API behavior, including invalid requests and business-rule boundaries. Add tests before production changes and verify that they fail for the intended reason.
-
-Keep secrets and local database credentials out of source control. Add a documented environment template when runtime configuration is introduced.
+Integration tests use Vitest, Supertest, and the dedicated PostgreSQL test database. Add a focused failing test before changing behavior, verify the failure, implement the smallest passing change, then run the relevant tests and typecheck. Keep migrations reviewable and never use `drizzle-kit push` as a substitute. Every AI-assisted commit includes its co-author trailer; see the root README's **My AI Usage** section for the review process.

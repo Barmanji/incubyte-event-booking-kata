@@ -1,0 +1,82 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { addSeats, createEvent, deleteEvent, listEvents, updateEvent } from '@/api/events'
+import { errorMessage } from '@/api/client'
+import type { Event, EventInput } from '@/api/types'
+import { formatDate, formatMoney, toLocalInput } from '@/lib/format'
+
+const eventSchema = z.object({
+  eventCode: z.string().trim().min(1, 'Enter an event code'),
+  name: z.string().trim().min(1, 'Enter a name'),
+  venue: z.string().trim().min(1, 'Enter a venue'),
+  category: z.string().trim().min(1, 'Enter a category'),
+  startsAt: z.string().min(1, 'Select a date and time'),
+  ticketPrice: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, 'Enter a non-negative price with up to two decimals'),
+  availableSeats: z.coerce.number<number>().int().min(0).max(2_147_483_647).optional(),
+})
+type FormFields = z.infer<typeof eventSchema>
+
+function EventForm({ event, close }: { event?: Event; close: () => void }) {
+  const queryClient = useQueryClient()
+  const [error, setError] = useState('')
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormFields>({ resolver: zodResolver(eventSchema), defaultValues: event ? { ...event, startsAt: toLocalInput(event.startsAt) } : { eventCode: '', name: '', venue: '', category: '', startsAt: '', ticketPrice: '0.00', availableSeats: 0 } })
+  async function submit(values: FormFields) {
+    setError('')
+    const input: EventInput = { eventCode: values.eventCode, name: values.name, venue: values.venue, category: values.category, startsAt: new Date(values.startsAt).toISOString(), ticketPrice: values.ticketPrice }
+    try {
+      if (event) await updateEvent(event.id, input)
+      else await createEvent({ ...input, availableSeats: values.availableSeats ?? 0 })
+      queryClient.invalidateQueries({ queryKey: ['events'] })
+      toast.success(event ? 'Event updated' : 'Event created')
+      close()
+    } catch (cause) { setError(errorMessage(cause)) }
+  }
+  const fields: { name: keyof FormFields; label: string; type?: string }[] = [
+    { name: 'eventCode', label: 'Event code' }, { name: 'name', label: 'Name' }, { name: 'venue', label: 'Venue' }, { name: 'category', label: 'Category' }, { name: 'startsAt', label: 'Date and time', type: 'datetime-local' }, { name: 'ticketPrice', label: 'Ticket price (INR)', type: 'text' },
+  ]
+  return <form onSubmit={handleSubmit(submit)} className="grid gap-4" noValidate>
+    {fields.map(({ name, label, type }) => <div className="field" key={name}><Label htmlFor={name}>{label}</Label><Input id={name} type={type ?? 'text'} {...register(name)} aria-invalid={!!errors[name]} />{errors[name] && <p className="field-error">{errors[name]?.message}</p>}</div>)}
+    {!event && <div className="field"><Label htmlFor="availableSeats">Starting seats</Label><Input id="availableSeats" type="number" min="0" step="1" {...register('availableSeats')} aria-invalid={!!errors.availableSeats} />{errors.availableSeats && <p className="field-error">{errors.availableSeats.message}</p>}</div>}
+    {error && <p role="alert" className="field-error">{error}</p>}
+    <Button type="submit" disabled={isSubmitting} className="h-11">{isSubmitting ? 'Saving…' : event ? 'Save changes' : 'Create event'}</Button>
+  </form>
+}
+
+export function AdminPage() {
+  const queryClient = useQueryClient()
+  const [dialog, setDialog] = useState<{ kind: 'create' | 'edit' | 'seats' | 'delete'; event?: Event } | null>(null)
+  const [seats, setSeats] = useState('1')
+  const [dialogError, setDialogError] = useState('')
+  const { data: events = [], isLoading, isError, error, refetch } = useQuery({ queryKey: ['events', 'admin'], queryFn: () => listEvents() })
+  const mutation = useMutation({ mutationFn: async () => {
+    if (!dialog?.event) throw new Error('No event selected')
+    if (dialog.kind === 'delete') await deleteEvent(dialog.event.id)
+    else await addSeats(dialog.event.id, Number(seats))
+  }, onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['events'] }); toast.success(dialog?.kind === 'delete' ? 'Event deleted' : 'Seats added'); setDialog(null) }, onError: (cause) => setDialogError(errorMessage(cause)) })
+  function open(kind: 'create' | 'edit' | 'seats' | 'delete', event?: Event) { setDialogError(''); setSeats('1'); setDialog({ kind, event }) }
+  const seatCount = Number(seats)
+  const validSeats = /^\d+$/.test(seats) && Number.isSafeInteger(seatCount) && seatCount > 0 && seatCount <= 2_147_483_647
+  return <div className="container py-12 sm:py-18">
+    <div className="flex flex-wrap items-end justify-between gap-5"><div><p className="eyebrow">Administrator</p><h1 className="page-title mt-4">Manage events</h1><p className="muted mt-4">Create events and keep upcoming inventory accurate.</p></div><Button className="h-11" onClick={() => open('create')}>Create event</Button></div>
+    <p className="muted text-xs mt-6">This view shows upcoming events. Past events cannot be managed here.</p>
+    <div className="surface mt-8 overflow-x-auto">
+      {isLoading && <p role="status" className="page-state">Loading events…</p>}
+      {isError && <div role="alert" className="p-6">{errorMessage(error)} <Button variant="outline" onClick={() => refetch()}>Try again</Button></div>}
+      {!isLoading && !isError && events.length === 0 && <p className="page-state">No upcoming events. Create one to get started.</p>}
+      {events.length > 0 && <table className="w-full text-left text-sm"><thead className="border-b border-border bg-secondary/40"><tr><th className="p-4">Event</th><th className="p-4">Starts</th><th className="p-4">Price</th><th className="p-4">Seats</th><th className="p-4">Actions</th></tr></thead><tbody>{events.map((event) => <tr key={event.id} className="border-b border-border last:border-0"><td className="p-4 min-w-52"><strong>{event.name}</strong><span className="block muted text-xs">{event.eventCode} · {event.venue}</span></td><td className="p-4 min-w-44">{formatDate(event.startsAt)}</td><td className="p-4 tabular-nums">{formatMoney(event.ticketPrice)}</td><td className="p-4 tabular-nums">{event.availableSeats}</td><td className="p-4 min-w-56"><div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => open('edit', event)}>Edit</Button><Button size="sm" variant="outline" onClick={() => open('seats', event)}>Add seats</Button><Button size="sm" variant="outline" onClick={() => open('delete', event)}>Delete</Button></div></td></tr>)}</tbody></table>}
+    </div>
+    <Dialog open={!!dialog} onOpenChange={(visible) => { if (!visible) setDialog(null) }}><DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg p-7"><DialogHeader><DialogTitle className="text-2xl">{dialog?.kind === 'create' ? 'Create an event' : dialog?.kind === 'edit' ? 'Edit event' : dialog?.kind === 'seats' ? 'Add seats' : 'Delete event?'}</DialogTitle><DialogDescription>{dialog?.kind === 'delete' ? `Delete ${dialog.event?.name}? Events with booking history cannot be deleted.` : dialog?.kind === 'seats' ? `Increase available seats for ${dialog.event?.name}.` : 'Complete the event details below.'}</DialogDescription></DialogHeader>
+      {(dialog?.kind === 'create' || dialog?.kind === 'edit') && <EventForm key={dialog.event?.id ?? 'new'} event={dialog.event} close={() => setDialog(null)} />}
+      {dialog?.kind === 'seats' && <div className="grid gap-4"><div className="field"><Label htmlFor="seats">Seats to add</Label><Input id="seats" type="number" min="1" step="1" value={seats} onChange={(e) => setSeats(e.target.value)} /></div>{!validSeats && <p role="alert" className="field-error">Enter a positive whole number of seats.</p>}{dialogError && <p role="alert" className="field-error">{dialogError}</p>}<Button disabled={!validSeats || mutation.isPending} onClick={() => mutation.mutate()}>{mutation.isPending ? 'Adding…' : 'Add seats'}</Button></div>}
+      {dialog?.kind === 'delete' && <div className="grid gap-4">{dialogError && <p role="alert" className="field-error">{dialogError}</p>}<div className="flex justify-end gap-3"><Button variant="outline" onClick={() => setDialog(null)}>Keep event</Button><Button variant="destructive" disabled={mutation.isPending} onClick={() => mutation.mutate()}>{mutation.isPending ? 'Deleting…' : 'Delete event'}</Button></div></div>}
+    </DialogContent></Dialog>
+  </div>
+}

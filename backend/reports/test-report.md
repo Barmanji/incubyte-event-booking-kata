@@ -6,18 +6,19 @@
 
 ## Result
 
-- Test files: 21 passed
-- Tests: 54 passed
+- Test files: 22 passed
+- Tests: 63 passed
 - Failed or skipped tests: 0
-- Duration: 3.42 seconds
+- Duration: 4.16 seconds
+- Build: `pnpm --filter backend run build` passed
 
 ## Coverage
 
 | Measure | Result |
 | --- | ---: |
-| Statements | 87.91% (473 / 538) |
-| Branches | 72.39% (160 / 221) |
-| Functions | 95.60% (87 / 91) |
-| Lines | 89.20% (438 / 491) |
+| Statements | 89.65% (494 / 551) |
+| Branches | 78.07% (178 / 228) |
+| Functions | 95.65% (88 / 92) |
+| Lines | 90.87% (458 / 504) |
 
 Coverage comes from Vitest's V8 provider. The project currently defines no coverage threshold, so these figures are descriptive rather than a pass/fail gate.

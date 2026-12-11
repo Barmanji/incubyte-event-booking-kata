@@ -5,10 +5,15 @@ import { errorMiddleware } from "../../src/middlewares/error.middleware.js";
 
 afterEach(() => vi.restoreAllMocks());
 
-it("returns a trace reference and logs the internal cause for unexpected errors", async () => {
+it("returns a trace reference and logs safe database details without SQL parameters", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
   const app = express();
-  app.get("/failure", (_request, _response, next) => next(new Error("relation users does not exist")));
+  const databaseError = Object.assign(new Error("duplicate key violates unique constraint"), {
+    code: "23505",
+    constraint: "users_email_key",
+  });
+  const wrappedError = new Error("Failed query: insert users params: test@example.com,$2b$12$private-hash", { cause: databaseError });
+  app.get("/failure", (_request, _response, next) => next(wrappedError));
   app.use(errorMiddleware);
 
   const response = await request(app).get("/failure");
@@ -23,7 +28,12 @@ it("returns a trace reference and logs the internal cause for unexpected errors"
   expect(log).toHaveBeenCalledWith(expect.stringContaining(response.body.error.requestId), expect.objectContaining({
     method: "GET",
     path: "/failure",
-    message: "relation users does not exist",
+    errorName: "Error",
+    databaseCode: "23505",
+    databaseConstraint: "users_email_key",
   }));
-  expect(JSON.stringify(response.body)).not.toContain("relation users does not exist");
+  const logOutput = JSON.stringify(log.mock.calls);
+  expect(logOutput).not.toContain("test@example.com");
+  expect(logOutput).not.toContain("private-hash");
+  expect(JSON.stringify(response.body)).not.toContain("private-hash");
 });

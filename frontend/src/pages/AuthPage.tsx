@@ -19,6 +19,10 @@ const schema = z.object({
 type Fields = z.infer<typeof schema>
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
+  return <AuthPageContent key={mode} mode={mode} />
+}
+
+function AuthPageContent({ mode }: { mode: 'login' | 'register' }) {
   const { user, signIn } = useAuth()
   const navigate = useNavigate()
   const [serverError, setServerError] = useState('')

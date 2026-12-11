@@ -3,7 +3,7 @@ import swaggerUi from "swagger-ui-express";
 import healthcheckRoutes from "./routes/healthcheck.routes.js";
 import { openApiDocument } from "./swagger_docs/index.js";
 import authRoutes from "./routes/auth.routes.js";
-import { errorMiddleware } from "./middleware/error.middleware.js";
+import { errorMiddleware } from "./middlewares/error.middleware.js";
 
 const app = express();
 

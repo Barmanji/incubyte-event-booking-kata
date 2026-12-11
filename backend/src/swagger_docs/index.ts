@@ -1,5 +1,5 @@
 import { healthcheckPath } from "./healthcheck.swagger.js";
-import { registerPath } from "./auth.swagger.js";
+import { loginPath, registerPath } from "./auth.swagger.js";
 
 export const openApiDocument = {
   openapi: "3.0.3",
@@ -11,5 +11,6 @@ export const openApiDocument = {
   paths: {
     "/api/healthcheck": healthcheckPath,
     "/api/auth/register": registerPath,
+    "/api/auth/login": loginPath,
   },
 } as const;

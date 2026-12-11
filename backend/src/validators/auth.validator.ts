@@ -9,3 +9,10 @@ export const registerUserSchema = z.object({
 }).strict();
 
 export type RegisterUserInput = z.infer<typeof registerUserSchema>;
+
+export const loginUserSchema = z.object({
+  email: z.string().trim().email().max(320),
+  password: z.string().min(1),
+}).strict();
+
+export type LoginUserInput = z.infer<typeof loginUserSchema>;

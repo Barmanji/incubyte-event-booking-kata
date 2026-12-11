@@ -16,6 +16,6 @@ describe("authentication rate limiter", () => {
     expect(limited.body).toEqual({
       error: { code: "RATE_LIMIT_EXCEEDED", message: "Too many authentication attempts. Try again later." },
     });
-    expect(limited.headers).toHaveProperty("ratelimit");
+    expect(limited.headers).toHaveProperty("ratelimit-limit", "2");
   });
 });

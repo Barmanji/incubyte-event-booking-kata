@@ -55,6 +55,7 @@ export const registerPath = {
         },
       },
       "400": { description: "Invalid registration fields." },
+      "429": { description: "Registration request limit exceeded. Retry after the rate limit window." },
       "409": { description: "An account with this email already exists." },
       "500": { description: "Unexpected server error." },
     },
@@ -112,12 +113,13 @@ export const loginPath = {
       },
       "400": { description: "Invalid login fields." },
       "401": { description: "Email or password is incorrect." },
+      "429": { description: "Login request limit exceeded. Retry after the rate limit window." },
     },
   },
 } as const;
 
 const refreshCookieRequest = {
-  description: "The browser sends the HttpOnly refreshToken cookie automatically. An Origin header matching FRONTEND_ORIGIN is required.",
+  description: "The browser sends the HttpOnly refreshToken cookie automatically. The request Origin must match FRONTEND_ORIGIN or the API's own origin.",
   content: {
     "application/json": { schema: { type: "object", properties: {}, additionalProperties: false } },
   },
@@ -135,6 +137,7 @@ export const refreshPath = {
       },
       "401": { description: "Refresh token missing, invalid, expired, or already used." },
       "403": { description: "The Origin header is missing or not trusted." },
+      "429": { description: "Refresh request limit exceeded. Retry after the rate limit window." },
     },
   },
 } as const;
@@ -147,6 +150,7 @@ export const logoutPath = {
     responses: {
       "204": { description: "Cookie cleared. Repeating logout is safe." },
       "403": { description: "The Origin header is missing or not trusted." },
+      "429": { description: "Authentication request limit exceeded. Retry after the rate limit window." },
     },
   },
 } as const;

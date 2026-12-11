@@ -1,51 +1,38 @@
 # Frontend
 
-The frontend will give customers a clear way to find events and manage bookings, with event and inventory tools for administrators. It is built with React, Vite, TypeScript, Tailwind CSS, and reusable shadcn-style UI components.
+This React application lets customers discover upcoming events, book tickets, and manage their booking history. Administrators get a focused upcoming-events management screen. The [root README](../README.md) explains the complete architecture and business rules.
 
-> **Current state:** this package is still the Vite starter screen. Booking pages, routing, API integration, and application-specific tests have not been implemented yet.
+## Run locally
 
-## Structure
-
-```text
-frontend/src/
-├── assets/       # Images and starter assets
-├── components/   # Reusable UI components
-├── hooks/        # Shared React hooks
-├── lib/          # Shared helpers
-├── App.tsx       # Current starter screen
-└── main.tsx      # React entry point
-```
-
-## Development
-
-Install workspace dependencies from the repository root with `pnpm install`, then run:
+Start the backend on port 8000 first. From the repository root:
 
 ```bash
-pnpm --filter frontend dev       # Start Vite with hot reload
-pnpm --filter frontend lint      # Run Oxlint
-pnpm --filter frontend build     # Type-check and create a production build
-pnpm --filter frontend preview  # Preview the production build locally
+pnpm install
+pnpm --filter frontend dev
 ```
 
-Vite prints the local development URL, usually `http://localhost:5173`.
+Open `http://localhost:5173`. Vite proxies `/api` requests to the backend. Set `API_PROXY_TARGET` on the Vite process to use another backend URL. The backend's `FRONTEND_ORIGIN` must match the browser origin for cookie-authenticated requests.
 
-## Planned application shape
+## Where to look
 
-The frontend is expected to use React Router for navigation, TanStack Query for server state, Axios for HTTP requests, and React Hook Form with Zod for form handling and validation. Keep loading, empty, success, and error states visible and understandable. Enforce authorization on the server as well as presenting role-appropriate UI.
+| Path | Responsibility |
+| --- | --- |
+| `src/api/` | Versioned API requests and in-memory access-token refresh. |
+| `src/context/` | Signed-in user and session restoration. |
+| `src/pages/` | Authentication, discovery, bookings, and admin screens. |
+| `src/components/events/` | Booking dialog and ticket quantity behavior. |
+| `src/components/ui/` | Installed shadcn controls. |
+| `src/components/liquid-glass/` | Unmodified official booking action component source. |
+| `e2e/` | Browser tests with intercepted API responses. |
 
-```mermaid
-flowchart TD
-  Routes[React Router pages] --> Query[TanStack Query]
-  Forms[React Hook Form + Zod] --> Routes
-  Query --> Axios[Axios API client]
-  Axios --> API[Backend REST API]
-  Components[Reusable UI components] --> Routes
+## Checks
+
+```bash
+pnpm --filter frontend test           # Unit and component tests
+pnpm --filter frontend test:coverage  # First-party application coverage
+pnpm --filter frontend test:e2e       # Playwright browser flows
+pnpm --filter frontend lint           # Oxlint
+pnpm --filter frontend build          # Type-check and production bundle
 ```
 
-## UI direction
-
-Aim for a calm, trustworthy SaaS interface: generous spacing, readable hierarchy, light surfaces, muted blue and indigo accents, and restrained shadows. Prefer accessible labels, keyboard-friendly controls, and helpful validation messages. Avoid adding UI complexity before the booking flows and their states are clear.
-
-## Testing
-
-React Testing Library, Vitest, and Playwright are installed as development dependencies, but no frontend tests are present yet. Add focused tests for user-visible behavior and use Playwright for important end-to-end booking journeys as those flows are implemented.
+The [frontend test report](reports/test-report.md) records the latest verified results. Playwright downloads Chromium once with `pnpm --filter frontend exec playwright install chromium`. The default browser tests intercept API responses. To run the opt-in real backend test, start the backend on an **isolated test database** with `NODE_ENV=test PORT=18081 FRONTEND_ORIGIN=http://localhost:5175`, seed a future event named `Browser Smoke Event`, then run `RUN_LIVE_E2E=1 pnpm --filter frontend exec playwright test e2e/live.spec.ts`. This creates test user and booking records. Backend integration tests and their report live in `backend/`.

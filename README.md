@@ -2,13 +2,13 @@
 
 An event booking should be boring in the best way: seats are actually reserved, the paid price is remembered, and a cancellation cannot put the same seats back twice. This repository is my Incubyte Software Craftsperson Apprentice kata.
 
-**Current state:** The backend API is implemented and tested against PostgreSQL. The React frontend is still a starter scaffold, so the final application screens and screenshots are pending.
+**Current state:** The PostgreSQL-backed API and React application are implemented. Backend integration tests exercise the database. Browser tests cover both intercepted API responses and a real registration, session restoration, booking, cancellation, and logout flow against an isolated PostgreSQL test database.
 
 | Explore | Current location |
 | --- | --- |
 | Interactive API | [Swagger UI](http://localhost:8000/api/docs) after starting the backend |
 | API collection | [Postman collection](postman/Incubyte-Event-Booking-v1.postman_collection.json) |
-| Verified results | [Backend test report](backend/reports/test-report.md) |
+| Verified results | [Backend test report](backend/reports/test-report.md) · [Frontend test report](frontend/reports/test-report.md) |
 | Package guides | [Backend](backend/README.md) · [Frontend](frontend/README.md) |
 
 ## How the system fits together
@@ -18,7 +18,19 @@ An event booking should be boring in the best way: seats are actually reserved, 
 - **HTTP boundary:** Express routes select the handler; Zod validates inputs; JWT authentication and role checks protect actions.
 - **Business boundary:** Services decide whether an event can be booked, updated, or cancelled. Controllers translate those results into HTTP responses.
 - **Data boundary:** Drizzle queries PostgreSQL. Migrations and database constraints reinforce the service rules.
-- **Frontend status:** React, Vite, Tailwind, and UI dependencies are installed, but the booking interface has not been built yet.
+- **Client boundary:** React Router controls access to pages, TanStack Query holds server state, and an Axios client sends `/api/v1` requests. Access tokens stay in memory; the browser holds the refresh cookie.
+
+### From screen to database
+
+```mermaid
+flowchart LR
+  UI[React pages and forms] --> Query[TanStack Query]
+  Query --> Client[Axios client]
+  Client --> API[Express /api/v1]
+  API --> Service[Business services]
+  Service --> DB[(PostgreSQL)]
+  Client -. refresh cookie .-> API
+```
 
 ### Three tables, one price snapshot
 
@@ -62,6 +74,20 @@ erDiagram
 - **Fail safely:** A failed insert or cancellation rolls back the inventory change. Concurrent requests cannot oversell or restore seats twice.
 - **Keep history:** Events with any booking history cannot be deleted; the API returns `409 EVENT_HAS_BOOKINGS`.
 
+## The application
+
+The interface uses a simple event-list-to-booking flow. Customers can register, sign in, filter upcoming events, book tickets, review history, and cancel eligible bookings. Administrators can create and edit upcoming events, add seats, and delete events without booking history. The admin screen only shows upcoming events because the backend has no all-events management route.
+
+| Explore events | Book tickets |
+| --- | --- |
+| ![Desktop event discovery with search filters and one event](docs/images/frontend-events.png) | ![Booking dialog with exact total preview](docs/images/frontend-booking.png) |
+
+| Sign in | Booking history |
+| --- | --- |
+| ![Sign-in page](docs/images/frontend-login.png) | ![Cancelled booking and preserved historical total](docs/images/frontend-history.png) |
+
+The [375px mobile view](docs/images/frontend-mobile.png) uses the same event flow. These screenshots were captured by the Playwright UI test with clearly identified fixture data, not a live deployment.
+
 ## Run it locally
 
 1. Install Node.js, pnpm `12.28.0`, and Docker with Compose. From the repository root, run `pnpm install`.
@@ -80,7 +106,7 @@ The default API base is `http://localhost:8000/api/v1`. The assessment's `/api/a
 
 To create an administrator, configure `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` privately, then run `pnpm --filter backend db:seed:admin`. The seed will not promote an existing regular user.
 
-In another terminal, `pnpm --filter frontend dev` starts the current Vite scaffold. It does not yet provide the event booking screens.
+In another terminal, run `pnpm --filter frontend dev`. Vite serves the application at `http://localhost:5173` and proxies `/api` to the backend on port 8000. Keep both servers running. The backend's `FRONTEND_ORIGIN` must match the browser origin for cookie-based authentication.
 
 ## Try the API
 
@@ -107,8 +133,13 @@ Protected routes use `Authorization: Bearer <access-token>`. The API returns err
 | `pnpm --filter backend test` | Run Vitest and Supertest, including isolated PostgreSQL integration tests. |
 | `pnpm --filter backend test:coverage` | Run tests with V8 coverage and generate `backend/coverage/index.html`. |
 | `pnpm --filter backend build` | Compile the backend for production. |
+| `pnpm --filter frontend test` | Run Vitest unit and component tests. |
+| `pnpm --filter frontend test:coverage` | Report first-party frontend application coverage. |
+| `pnpm --filter frontend test:e2e` | Run Playwright customer and admin browser flows with intercepted API responses. |
+| `pnpm --filter frontend lint` | Lint application source and test configuration. |
+| `pnpm --filter frontend build` | Type-check and bundle the frontend. |
 
-The [latest recorded backend run](backend/reports/test-report.md) passed **63 tests in 22 files** with **89.65% statement coverage** and **78.07% branch coverage**. `backend/coverage/` is ignored generated output: its HTML report helps inspect uncovered source lines locally, while the committed test report preserves the result for reviewers. No frontend tests or full application screenshots are claimed yet.
+The [recorded backend run](backend/reports/test-report.md) passed **63 tests in 22 files** with **89.65% statement coverage** and **78.07% branch coverage**. The [frontend run](frontend/reports/test-report.md) passed **21 Vitest tests**, **2 mocked API browser tests**, and **1 opt-in full-stack browser test**; first-party frontend statement coverage was **69.47%**. Coverage folders are ignored generated output.
 
 ## Decisions and limits
 
@@ -116,12 +147,14 @@ The [latest recorded backend run](backend/reports/test-report.md) passed **63 te
 - Only administrators manage events and inventory. A user can cancel only their own confirmed booking before the event starts.
 - Refresh tokens are hashed in PostgreSQL, rotated on use, and stored in HttpOnly cookies. A new login replaces the previous refresh token for that user.
 - Authentication rate limits use an in-process store. A multi-instance deployment would need a shared store and deliberate proxy configuration.
+- Prices are shown as INR as a single-currency UI convention. The backend stores decimal strings without a currency column; multi-currency support would need an explicit contract.
+- The app uses the official [Liquid Glass UI Action Button](https://liquidglass.onemorethink.dev/docs/action-button) for the booking promise only. Its [MIT license](frontend/licenses/liquid-glass-MIT.txt) is retained. Other controls use the installed shadcn components and Lucide icons.
 
 ## My AI Usage
 
-- **Tool:** I used ChatGPT with OpenAI Codex for repository exploration, design discussion, draft tests and code, debugging, and documentation. I used web search to check current framework guidance when behavior was uncertain.
+- **Tools:** I used ChatGPT in earlier design sessions and OpenAI Codex for repository exploration, frontend implementation, tests, debugging, and documentation. I checked the official Liquid Glass documentation and installed its registry component instead of recreating it.
 - **Judgment:** I chose and approved policies for event-code normalization, free events, historical booking retention, exact money representation, and owner-only cancellation. AI suggestions did not replace these decisions.
-- **Verification:** AI-assisted changes were checked with focused red and green tests, the full PostgreSQL-backed suite, TypeScript checks, and review of transaction boundaries. One integration failure exposed a PostgreSQL timestamp returned as text; the comparison was corrected and rerun.
-- **Effect on my workflow:** AI sped up exploration and routine drafting, but it also made verification more important. The test results and commit history are the record of what was actually checked.
+- **Verification:** AI-assisted backend changes were checked with PostgreSQL integration tests, TypeScript, and transaction review. For the frontend I ran Vitest, coverage, lint, the production build, mocked browser flows, and one real browser flow against the isolated test database. Tests and live use exposed a non-submitting button, an overstrict login schema, stale registration state after navigation, and blank search parameters; these were corrected and rerun.
+- **Effect on my workflow:** AI sped up exploration and drafting, but also required closer review of form behavior, package compatibility, and generated UI states. I approved the event policies, chose the INR display convention, and kept the backend authoritative for inventory and prices. The test reports and commit history show what was actually checked.
 
 AI-assisted commits carry the required `Co-authored-by: Codex <AI@users.noreply.github.com>` trailer. Complete, original AI conversation exports or public share links still need to be added to `prompts/` before submission. They must not be reconstructed or summarized from this README.

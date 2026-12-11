@@ -12,3 +12,15 @@ export const validateBody = (schema: ZodType): RequestHandler => (request, _resp
   request.body = result.data;
   next();
 };
+
+export const validateQuery = (schema: ZodType): RequestHandler => (request, response, next) => {
+  const result = schema.safeParse(request.query);
+
+  if (!result.success) {
+    next(result.error);
+    return;
+  }
+
+  response.locals.validatedQuery = result.data;
+  next();
+};

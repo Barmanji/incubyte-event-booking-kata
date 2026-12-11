@@ -64,3 +64,26 @@ export const eventCollectionPath = {
     },
   },
 } as const;
+
+export const eventSearchPath = {
+  get: {
+    tags: ["Events"],
+    summary: "Search upcoming events",
+    description: "Combines supplied filters with AND. Name and venue use case-insensitive partial matching, category uses case-insensitive exact matching. Date-only boundaries use UTC days. Events that have already started are excluded.",
+    security: [{ bearerAuth: [] }],
+    parameters: [
+      { in: "query", name: "name", schema: { type: "string" }, description: "Case-insensitive partial event name." },
+      { in: "query", name: "venue", schema: { type: "string" }, description: "Case-insensitive partial venue name." },
+      { in: "query", name: "category", schema: { type: "string" }, description: "Case-insensitive exact category." },
+      { in: "query", name: "fromDate", schema: { type: "string", oneOf: [{ format: "date" }, { format: "date-time" }] }, example: "2027-03-15" },
+      { in: "query", name: "toDate", schema: { type: "string", oneOf: [{ format: "date" }, { format: "date-time" }] }, example: "2027-03-20" },
+      { in: "query", name: "minPrice", schema: { type: "string", pattern: "^\\d{1,10}(\\.\\d{1,2})?$" }, example: "100.00" },
+      { in: "query", name: "maxPrice", schema: { type: "string", pattern: "^\\d{1,10}(\\.\\d{1,2})?$" }, example: "1000.00" },
+    ],
+    responses: {
+      "200": { description: "Matching upcoming events, or an empty array." },
+      "400": { description: "Invalid filter or reversed date/price range." },
+      "401": { description: "Access token missing, invalid, or expired." },
+    },
+  },
+} as const;

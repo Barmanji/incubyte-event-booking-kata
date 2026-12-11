@@ -109,4 +109,15 @@ describe("GET /api/v1/events/search", () => {
       .set("Authorization", `Bearer ${accessToken}`);
     expect(malformed.status).toBe(400);
   });
+
+  it("accepts an equal inclusive date-time range", async () => {
+    const instant = "2027-03-20T10:00:00+05:30";
+    const response = await request(app).get("/api/v1/events/search").query({
+      fromDate: instant,
+      toDate: instant,
+    }).set("Authorization", `Bearer ${accessToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.events).toEqual(expect.any(Array));
+  });
 });

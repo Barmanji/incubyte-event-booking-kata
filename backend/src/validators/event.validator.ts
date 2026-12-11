@@ -57,7 +57,9 @@ export const searchEventsSchema = z.object({
   minPrice: searchPriceSchema.optional(),
   maxPrice: searchPriceSchema.optional(),
 }).strict().superRefine((value, context) => {
-  if (value.fromDate && value.toDate && value.fromDate >= value.toDate.date) {
+  if (value.fromDate && value.toDate && (
+    value.toDate.exclusive ? value.fromDate >= value.toDate.date : value.fromDate > value.toDate.date
+  )) {
     context.addIssue({ code: "custom", path: ["toDate"], message: "toDate must be on or after fromDate." });
   }
 

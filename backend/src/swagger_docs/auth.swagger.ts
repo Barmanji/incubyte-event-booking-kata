@@ -87,7 +87,7 @@ export const loginPath = {
       "200": {
         description: "Authenticated. The refresh token is delivered as an HttpOnly cookie.",
         headers: {
-          "Set-Cookie": { description: "HttpOnly refreshToken cookie scoped to /api/v1/auth.", schema: { type: "string" } },
+          "Set-Cookie": { description: "HttpOnly refreshToken cookie scoped to the auth route prefix used for login.", schema: { type: "string" } },
         },
         content: {
           "application/json": {

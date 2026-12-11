@@ -2,7 +2,7 @@
 
 The backend is the system of record for users, events, bookings, and ticket inventory. It exposes a TypeScript and Express REST API, stores data in PostgreSQL through Drizzle ORM, and publishes interactive API documentation with Swagger. Booking and cancellation operations keep the booking record and seat count in the same database transaction.
 
-All application endpoints use the `/api/v1` prefix. The Swagger UI and its OpenAPI JSON remain available at `/api/docs` and `/api/docs.json`.
+Application endpoints use the `/api/v1` prefix. The assessment's `/api/auth`, `/api/events`, and `/api/bookings` paths also work. Both prefixes share the same handlers. The Swagger UI and its OpenAPI JSON remain available at `/api/docs` and `/api/docs.json`.
 
 ## How a request moves
 

@@ -8,7 +8,7 @@ export const openApiDocument = {
   info: {
     title: "Incubyte Event Ticket Booking API",
     version: "1.0.0",
-    description: "Interactive documentation for the implemented backend endpoints.",
+    description: "Interactive documentation for the versioned backend endpoints. The assessment's unversioned /api/auth, /api/events, and /api/bookings paths are also supported.",
   },
   paths: {
     "/api/v1/healthcheck": healthcheckPath,

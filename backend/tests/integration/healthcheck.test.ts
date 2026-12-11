@@ -9,9 +9,20 @@ describe("GET /api/v1/healthcheck", () => {
     expect(response.status).toBe(200);
   });
 
-  it("does not keep the unversioned healthcheck route", async () => {
+  it("also serves the assessment's unversioned healthcheck route", async () => {
     const response = await request(app).get("/api/healthcheck");
 
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(200);
+  });
+
+  it("keeps the assessment routes available alongside v1", async () => {
+    const responses = await Promise.all([
+      request(app).post("/api/auth/register").send({}),
+      request(app).get("/api/events"),
+      request(app).get("/api/events/search"),
+      request(app).get("/api/bookings/me"),
+    ]);
+
+    expect(responses.map(({ status }) => status)).toEqual([400, 401, 401, 401]);
   });
 });

@@ -37,6 +37,10 @@ app.use(`${apiV1Prefix}/healthcheck`, healthcheckRoutes);
 app.use(`${apiV1Prefix}/auth`, authRoutes);
 app.use(`${apiV1Prefix}/events`, eventRoutes);
 app.use(`${apiV1Prefix}/bookings`, bookingRoutes);
+app.use("/api/healthcheck", healthcheckRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/events", eventRoutes);
+app.use("/api/bookings", bookingRoutes);
 app.use(errorMiddleware);
 
 export default app;

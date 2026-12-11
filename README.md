@@ -66,7 +66,7 @@ pnpm --filter backend db:test:migrate
 pnpm --filter backend dev
 ```
 
-The development command starts the configured database container and API. On startup, the API prints its actual port and links. With the default port, the versioned API base is `http://localhost:8000/api/v1`, Swagger UI is at `http://localhost:8000/api/docs`, OpenAPI JSON is at `http://localhost:8000/api/docs.json`, and healthcheck is at `http://localhost:8000/api/v1/healthcheck`.
+The development command starts the configured database container and API. On startup, the API prints its actual port and links. With the default port, the versioned API base is `http://localhost:8000/api/v1`, Swagger UI is at `http://localhost:8000/api/docs`, OpenAPI JSON is at `http://localhost:8000/api/docs.json`, and healthcheck is at `http://localhost:8000/api/v1/healthcheck`. The assessment's `/api/auth`, `/api/events`, and `/api/bookings` paths also work and share the same handlers.
 
 Create the configured administrator with `pnpm --filter backend db:seed:admin`. The seed leaves an existing administrator unchanged and fails safely if the email belongs to a regular user.
 

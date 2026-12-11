@@ -58,6 +58,31 @@ describe("POST /api/v1/auth/login", () => {
     }
   });
 
+  it("scopes the refresh cookie to the assessment auth routes", async () => {
+    const email = `login-alias-${randomUUID()}@example.test`;
+
+    try {
+      const registration = await request(app).post("/api/auth/register").send({ name: "Alias User", email, password });
+      expect(registration.status).toBe(201);
+
+      const login = await request(app).post("/api/auth/login").set("Origin", frontendOrigin).send({ email, password });
+      expect(login.status).toBe(200);
+      expect(login.headers["set-cookie"]).toEqual(expect.arrayContaining([
+        expect.stringContaining("Path=/api/auth"),
+      ]));
+
+      const cookie = (login.headers["set-cookie"] as string[]).find((value) => value.startsWith("refreshToken="))?.split(";")[0];
+      expect(cookie).toBeTruthy();
+      const refreshed = await request(app).post("/api/auth/refresh").set("Origin", frontendOrigin).set("Cookie", cookie!);
+      expect(refreshed.status).toBe(200);
+      expect(refreshed.headers["set-cookie"]).toEqual(expect.arrayContaining([
+        expect.stringContaining("Path=/api/auth"),
+      ]));
+    } finally {
+      await pool.query("DELETE FROM users WHERE email = $1", [email]);
+    }
+  });
+
   it("uses one generic error for an unknown email and an incorrect password", async () => {
     const unknown = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin).send({
       email: `missing-${randomUUID()}@example.test`,

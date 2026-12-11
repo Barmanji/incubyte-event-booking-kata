@@ -6,7 +6,7 @@ An event booking should be boring in the best way: seats are actually reserved, 
 
 | Explore | Current location |
 | --- | --- |
-| Interactive API | [Swagger UI](http://localhost:8000/api/docs) after starting the backend |
+| Interactive API | [Swagger UI](http://localhost:8000/api/v1/docs) after starting the backend |
 | API collection | [Postman collection](postman/Incubyte-Event-Booking-v1.postman_collection.json) |
 | Verified results | [Backend test report](backend/reports/test-report.md) · [Frontend test report](frontend/reports/test-report.md) |
 | Package guides | [Backend](backend/README.md) · [Frontend](frontend/README.md) |
@@ -104,15 +104,15 @@ pnpm --filter backend db:test:migrate
 pnpm --filter backend dev
 ```
 
-The default API base is `http://localhost:8000/api/v1`. The assessment's `/api/auth`, `/api/events`, and `/api/bookings` paths are also supported by the same handlers. Swagger UI is at `http://localhost:8000/api/docs`; the live OpenAPI document is at `http://localhost:8000/api/docs.json`. The server prints these URLs when it starts.
+The default API base is `http://localhost:8000/api/v1`. The assessment's `/api/auth`, `/api/events`, and `/api/bookings` paths are also supported by the same handlers. Swagger UI is at `http://localhost:8000/api/v1/docs`; the live OpenAPI document is at `http://localhost:8000/api/v1/docs.json`. The server prints these URLs when it starts.
 
-To create an administrator, configure `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` privately, then run `pnpm --filter backend db:seed:admin`. The seed will not promote an existing regular user.
+To create an administrator, configure `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` privately, then run `pnpm --filter backend db:seed:admin`. The seed will not promote an existing regular user. To add four insert-only demo events for local exploration, run `pnpm --filter backend db:seed:demo` after migrations. It skips existing demo event codes and does not seed a dummy user. Demo seeding is disabled in production.
 
 In another terminal, run `pnpm --filter frontend dev`. Vite serves the application at `http://localhost:5173` and proxies `/api` to the backend on port 8000. Keep both servers running. The backend's `FRONTEND_ORIGIN` must match the browser origin for cookie-based authentication.
 
 ## Try the API
 
-1. Open [Swagger UI](http://localhost:8000/api/docs), register, then log in.
+1. Open [Swagger UI](http://localhost:8000/api/v1/docs), register, then log in.
 2. Copy the returned access token into **Authorize**. The refresh token stays in an HttpOnly cookie.
 3. List or search events, book tickets, view your bookings, and cancel an eligible booking.
 4. Log in as the seeded administrator to create or update events and add seats.

@@ -2,7 +2,7 @@
 
 The backend is the system of record for users, events, bookings, and ticket inventory. It exposes a TypeScript and Express REST API, stores data in PostgreSQL through Drizzle ORM, and publishes interactive API documentation with Swagger. Booking and cancellation operations keep the booking record and seat count in the same database transaction.
 
-Application endpoints use the `/api/v1` prefix. The assessment's `/api/auth`, `/api/events`, and `/api/bookings` paths also work. Both prefixes share the same handlers. The Swagger UI and its OpenAPI JSON remain available at `/api/docs` and `/api/docs.json`.
+Application endpoints use the `/api/v1` prefix. The assessment's `/api/auth`, `/api/events`, and `/api/bookings` paths also work. Both prefixes share the same handlers. Swagger UI and its OpenAPI JSON are served at `/api/v1/docs` and `/api/v1/docs.json`.
 
 ## How a request moves
 
@@ -40,4 +40,6 @@ pnpm --filter backend dev
 
 The development command starts the configured database container and the API. On startup, the server prints its actual API, Swagger UI, OpenAPI JSON, and healthcheck URLs. Database migration, test, and API behavior details are in the [main repository guide](../README.md).
 
-To make requests from Postman, import the [v1 collection](../postman/Incubyte-Event-Booking-v1.postman_collection.json). Its default base URL is `http://localhost:8000/api/v1`; the API's current OpenAPI JSON is served at `/api/docs.json`.
+To make requests from Postman, import the [v1 collection](../postman/Incubyte-Event-Booking-v1.postman_collection.json). Its default base URL is `http://localhost:8000/api/v1`; the API's current OpenAPI JSON is served at `http://localhost:8000/api/v1/docs.json`.
+
+For local exploration, run `pnpm --filter backend db:seed:demo` after applying migrations. This inserts four upcoming fixture events, including a free and a sold-out event. It skips existing fixture codes without changing their data and refuses to run in production. No dummy user is created, register a user normally and use the administrator seed for admin-only actions.

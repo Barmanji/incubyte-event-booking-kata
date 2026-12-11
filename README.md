@@ -1,21 +1,26 @@
 # Incubyte Event Ticket Booking System
 
-This is my take-home project for the Incubyte Software Craftsperson Apprentice assessment. I am building it around a simple promise: a confirmed booking should mean the seats are reserved, the price is remembered, and the booking can be explained later. The backend is implemented; the frontend remains a starter scaffold and has not been changed in this backend phase.
+An event booking should be boring in the best way: seats are actually reserved, the paid price is remembered, and a cancellation cannot put the same seats back twice. This repository is my Incubyte Software Craftsperson Apprentice kata.
 
-## How the pieces fit
+**Current state:** The backend API is implemented and tested against PostgreSQL. The React frontend is still a starter scaffold, so the final application screens and screenshots are pending.
 
-```mermaid
-flowchart LR
-  Client[Browser or API client] -->|REST and JWT| Routes[Express routes]
-  Routes --> Middleware[Validation, authentication, authorization]
-  Middleware --> Controllers[HTTP controllers]
-  Controllers --> Services[Booking, event, and auth rules]
-  Services -->|Drizzle queries and transactions| PostgreSQL[(PostgreSQL)]
-  Client -->|Interactive API reference| Swagger[Swagger UI]
-  Swagger --> Routes
-```
+| Explore | Current location |
+| --- | --- |
+| Interactive API | [Swagger UI](http://localhost:8000/api/docs) after starting the backend |
+| API collection | [Postman collection](postman/Incubyte-Event-Booking-v1.postman_collection.json) |
+| Verified results | [Backend test report](backend/reports/test-report.md) |
+| Package guides | [Backend](backend/README.md) · [Frontend](frontend/README.md) |
 
-Bookings connect users and events. The original ticket price is stored with each booking, so event price changes do not rewrite history.
+## How the system fits together
+
+![Diagram of an API request moving through Express, middleware, controllers, services, and PostgreSQL.](docs/images/system-map.svg)
+
+- **HTTP boundary:** Express routes select the handler; Zod validates inputs; JWT authentication and role checks protect actions.
+- **Business boundary:** Services decide whether an event can be booked, updated, or cancelled. Controllers translate those results into HTTP responses.
+- **Data boundary:** Drizzle queries PostgreSQL. Migrations and database constraints reinforce the service rules.
+- **Frontend status:** React, Vite, Tailwind, and UI dependencies are installed, but the booking interface has not been built yet.
+
+### Three tables, one price snapshot
 
 ```mermaid
 erDiagram
@@ -25,6 +30,7 @@ erDiagram
     uuid id PK
     string email UK
     string role
+    string refresh_token_hash
   }
   EVENTS {
     uuid id PK
@@ -43,62 +49,79 @@ erDiagram
   }
 ```
 
-For booking and cancellation, PostgreSQL performs the inventory change and booking write in one transaction. Inventory updates use database arithmetic, and booking totals use PostgreSQL `numeric` arithmetic.
+- A booking stores its own `total_price`; changing an event's price never changes booking history.
+- Event codes are normalized to uppercase and protected by a case-insensitive unique index.
+- `numeric` money values remain decimal strings in the API, for example `"39.90"`.
 
-## What works
+## The two critical flows
 
-- JWT access tokens, rotating refresh tokens in HttpOnly cookies, current-user lookup, logout, and database-backed role checks.
-- Admin event creation, full editable updates, deletion when no booking history exists, upcoming-event listing, and combined search filters.
-- Ticket booking, seat additions, personal booking history, and owner-only cancellation before the event starts.
-- Swagger UI and OpenAPI JSON, including authentication and booking routes.
+![Diagram of atomic ticket booking and cancellation, including rollback and seat restoration.](docs/images/booking-flows.svg)
 
-Event codes are trimmed and uppercased, with case-insensitive uniqueness. Free events are allowed. Search and the upcoming list omit started events, and started events cannot be booked. Event deletion returns `409 EVENT_HAS_BOOKINGS` when any booking history exists. Inventory changes use the dedicated add-seats endpoint, not event updates.
+- **Book:** `POST /api/v1/events/:id/book` accepts `{ "tickets": 2 }`. A conditional database update checks the event time and remaining seats, then a booking is inserted in the same transaction.
+- **Cancel:** `POST /api/v1/bookings/:id/cancel` checks the owner, status, and event time under row locks. It marks the record cancelled and restores the stored quantity once.
+- **Fail safely:** A failed insert or cancellation rolls back the inventory change. Concurrent requests cannot oversell or restore seats twice.
+- **Keep history:** Events with any booking history cannot be deleted; the API returns `409 EVENT_HAS_BOOKINGS`.
 
-## Run locally
+## Run it locally
 
-Use Node.js with pnpm `12.28.0`. Copy `backend/.env.example` to `backend/.env`, set separate development and test PostgreSQL URLs, and provide distinct random access-token and refresh-token secrets. Keep `.env` private.
+1. Install Node.js, pnpm `12.28.0`, and Docker with Compose. From the repository root, run `pnpm install`.
+2. Copy `backend/.env.example` to `backend/.env`. Replace its placeholders: `DATABASE_URL` must point to the Compose database `event-booking-kata`, and `TEST_DATABASE_URL` must point to a separate database such as `event_booking_test`. Set distinct access and refresh secrets of at least 32 characters. Keep this file private.
+3. Start PostgreSQL and create the test database once. The Compose service persists its data in a named volume.
 
 ```bash
-pnpm install
 docker compose -f backend/docker-compose.yml up -d
+docker exec event-booking-kata-db psql -U postgres -d postgres -c 'CREATE DATABASE event_booking_test;'
 pnpm --filter backend db:migrate
 pnpm --filter backend db:test:migrate
 pnpm --filter backend dev
 ```
 
-The development command starts the configured database container and API. On startup, the API prints its actual port and links. With the default port, the versioned API base is `http://localhost:8000/api/v1`, Swagger UI is at `http://localhost:8000/api/docs`, OpenAPI JSON is at `http://localhost:8000/api/docs.json`, and healthcheck is at `http://localhost:8000/api/v1/healthcheck`. The assessment's `/api/auth`, `/api/events`, and `/api/bookings` paths also work and share the same handlers.
+The default API base is `http://localhost:8000/api/v1`. The assessment's `/api/auth`, `/api/events`, and `/api/bookings` paths are also supported by the same handlers. Swagger UI is at `http://localhost:8000/api/docs`; the live OpenAPI document is at `http://localhost:8000/api/docs.json`. The server prints these URLs when it starts.
 
-Create the configured administrator with `pnpm --filter backend db:seed:admin`. The seed leaves an existing administrator unchanged and fails safely if the email belongs to a regular user.
+To create an administrator, configure `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` privately, then run `pnpm --filter backend db:seed:admin`. The seed will not promote an existing regular user.
 
-## API overview
+In another terminal, `pnpm --filter frontend dev` starts the current Vite scaffold. It does not yet provide the event booking screens.
 
-All event and booking routes require a Bearer access token. Authentication uses a refresh cookie; the browser sends it automatically to refresh and logout routes.
+## Try the API
 
-| Area | Routes |
+1. Open [Swagger UI](http://localhost:8000/api/docs), register, then log in.
+2. Copy the returned access token into **Authorize**. The refresh token stays in an HttpOnly cookie.
+3. List or search events, book tickets, view your bookings, and cancel an eligible booking.
+4. Log in as the seeded administrator to create or update events and add seats.
+
+| Area | Implemented routes under `/api/v1` |
 | --- | --- |
-| Authentication | `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout`; `GET /api/v1/auth/me` |
-| Events | `GET /api/v1/events`, `GET /api/v1/events/search`; admin `POST /api/v1/events`, `PUT /api/v1/events/:id`, `DELETE /api/v1/events/:id` |
-| Inventory and bookings | `POST /api/v1/events/:id/book`, admin `POST /api/v1/events/:id/add-seats`, `GET /api/v1/bookings/me`, `POST /api/v1/bookings/:id/cancel` |
+| Authentication | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`; `GET /auth/me` |
+| Events | `GET /events`, `/events/search`; admin `POST /events`, `PUT /events/:id`, `DELETE /events/:id` |
+| Bookings | `POST /events/:id/book`, admin `POST /events/:id/add-seats`; `GET /bookings/me`; `POST /bookings/:id/cancel` |
 
-Booking requests use `{ "tickets": 2 }`. Prices are decimal strings in API responses, for example `"39.90"`. Errors use `{ "error": { "code": "...", "message": "...", "details": [] } }` when field details are available.
+Protected routes use `Authorization: Bearer <access-token>`. The API returns errors as `{ "error": { "code": "...", "message": "..." } }`, with `details` when validation provides them. Search combines name, venue, category, date, and price filters. Upcoming lists include sold-out events and exclude started events.
 
-For Postman, import the [v1 collection](postman/Incubyte-Event-Booking-v1.postman_collection.json). The live OpenAPI JSON is also available at `http://localhost:8000/api/docs.json` while the backend is running.
+## How quality is checked
 
-## Checks
+![Diagram of the red, green, refactor, and PostgreSQL verification workflow.](docs/images/verification-loop.svg)
 
-```bash
-pnpm --filter backend typecheck
-pnpm --filter backend test
-pnpm --filter backend test:coverage
-pnpm --filter backend build
-```
+| Command | Purpose |
+| --- | --- |
+| `pnpm --filter backend typecheck` | Check TypeScript without emitting files. |
+| `pnpm --filter backend test` | Run Vitest and Supertest, including isolated PostgreSQL integration tests. |
+| `pnpm --filter backend test:coverage` | Run tests with V8 coverage and generate `backend/coverage/index.html`. |
+| `pnpm --filter backend build` | Compile the backend for production. |
 
-Integration tests use the isolated PostgreSQL test database, not an in-memory substitute. The latest recorded run is in [backend/reports/test-report.md](backend/reports/test-report.md). Rate limiting uses an in-process store, so a multi-instance deployment should use a shared store and configure trusted proxy hops deliberately.
+The [latest recorded backend run](backend/reports/test-report.md) passed **63 tests in 22 files** with **89.65% statement coverage** and **78.07% branch coverage**. `backend/coverage/` is ignored generated output: its HTML report helps inspect uncovered source lines locally, while the committed test report preserves the result for reviewers. No frontend tests or full application screenshots are claimed yet.
+
+## Decisions and limits
+
+- Free events are allowed. Started events can exist, but cannot be booked and do not appear in upcoming search.
+- Only administrators manage events and inventory. A user can cancel only their own confirmed booking before the event starts.
+- Refresh tokens are hashed in PostgreSQL, rotated on use, and stored in HttpOnly cookies. A new login replaces the previous refresh token for that user.
+- Authentication rate limits use an in-process store. A multi-instance deployment would need a shared store and deliberate proxy configuration.
 
 ## My AI Usage
 
-I used ChatGPT (OpenAI Codex) to inspect repository structure, explore implementation options, draft focused tests and code, diagnose test failures, and improve documentation. I also used web search to check current framework and rate-limiting guidance, preferring official documentation where available.
+- **Tool:** I used ChatGPT with OpenAI Codex for repository exploration, design discussion, draft tests and code, debugging, and documentation. I used web search to check current framework guidance when behavior was uncertain.
+- **Judgment:** I chose and approved policies for event-code normalization, free events, historical booking retention, exact money representation, and owner-only cancellation. AI suggestions did not replace these decisions.
+- **Verification:** AI-assisted changes were checked with focused red and green tests, the full PostgreSQL-backed suite, TypeScript checks, and review of transaction boundaries. One integration failure exposed a PostgreSQL timestamp returned as text; the comparison was corrected and rerun.
+- **Effect on my workflow:** AI sped up exploration and routine drafting, but it also made verification more important. The test results and commit history are the record of what was actually checked.
 
-AI output was a starting point. I reviewed the changed files, required the tests to run against PostgreSQL, and used failures to correct mistakes. For example, an integration test showed that a PostgreSQL clock expression arrived as text through the selected Drizzle expression, so I changed the comparison to parse that timestamp explicitly. I chose the business rules, reviewed transaction boundaries and security behavior, and remain responsible for each implementation decision.
-
-AI-assisted commits include the required Codex co-author trailer. The repository currently has no `prompts/` directory or exported conversation-history files. I cannot reconstruct an exact platform export from this checkout; the original unedited session exports still need to be added to `prompts/` before submission if the assessment requires them.
+AI-assisted commits carry the required `Co-authored-by: Codex <AI@users.noreply.github.com>` trailer. Complete, original AI conversation exports or public share links still need to be added to `prompts/` before submission. They must not be reconstructed or summarized from this README.

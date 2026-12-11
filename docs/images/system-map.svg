@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="370" viewBox="0 0 1200 370" role="img" aria-labelledby="title description">
+  <title id="title">Backend request flow</title>
+  <desc id="description">An API client reaches Express routes, validation and access checks, controllers, domain services, and PostgreSQL through Drizzle. Swagger UI calls the same routes.</desc>
+  <defs>
+    <linearGradient id="canvas" x2="1" y2="1">
+      <stop stop-color="#f8fbff"/>
+      <stop offset="1" stop-color="#f7f5ff"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-30%" width="140%" height="170%">
+      <feDropShadow dx="0" dy="7" stdDeviation="10" flood-color="#233358" flood-opacity=".09"/>
+    </filter>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0 0L9 4.5L0 9Z" fill="#71809f"/>
+    </marker>
+    <style>
+      .label{font:700 19px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#19233b}
+      .small{font:500 13px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#62708b}
+      .eyebrow{font:700 11px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:1.5px;fill:#5365ab}
+      .title{font:700 27px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#17223b}
+      .number{font:700 12px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#4e61a8}
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1198" height="368" rx="22" fill="url(#canvas)" stroke="#e2e8f3" stroke-width="2"/>
+  <text x="44" y="48" class="eyebrow">SYSTEM MAP</text>
+  <text x="44" y="82" class="title">One request, clear ownership</text>
+  <text x="44" y="105" class="small">The backend remains the source of truth for identity, prices, and seats.</text>
+
+  <path d="M224 192H254" fill="none" stroke="#8390ac" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M452 192H482" fill="none" stroke="#8390ac" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M680 192H710" fill="none" stroke="#8390ac" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M908 192H938" fill="none" stroke="#8390ac" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <g filter="url(#shadow)">
+    <rect x="42" y="141" width="182" height="107" rx="16" fill="#ffffff" stroke="#dce5f3"/>
+    <rect x="270" y="141" width="182" height="107" rx="16" fill="#ffffff" stroke="#dce5f3"/>
+    <rect x="498" y="141" width="182" height="107" rx="16" fill="#ffffff" stroke="#dce5f3"/>
+    <rect x="726" y="141" width="182" height="107" rx="16" fill="#ffffff" stroke="#dce5f3"/>
+    <rect x="954" y="141" width="202" height="107" rx="16" fill="#eef2ff" stroke="#cbd6f5"/>
+  </g>
+
+  <text x="60" y="168" class="number">01 / ENTRY</text>
+  <text x="60" y="196" class="label">API client</text>
+  <text x="60" y="221" class="small">Browser, Postman, Swagger</text>
+
+  <text x="288" y="168" class="number">02 / ROUTING</text>
+  <text x="288" y="196" class="label">Express</text>
+  <text x="288" y="221" class="small">HTTP method and path</text>
+
+  <text x="516" y="168" class="number">03 / GUARDRAILS</text>
+  <text x="516" y="196" class="label">Middleware</text>
+  <text x="516" y="221" class="small">Zod, JWT, role checks</text>
+
+  <text x="744" y="168" class="number">04 / BEHAVIOR</text>
+  <text x="744" y="196" class="label">Controllers</text>
+  <text x="744" y="221" class="small">HTTP input and output</text>
+
+  <text x="972" y="168" class="number">05 / DATA</text>
+  <text x="972" y="196" class="label">Services + DB</text>
+  <text x="972" y="221" class="small">Drizzle and PostgreSQL</text>
+
+  <rect x="42" y="284" width="1114" height="48" rx="12" fill="#eaf4ef" stroke="#d2e8dc"/>
+  <circle cx="67" cy="308" r="7" fill="#2e9a67"/>
+  <text x="86" y="313" class="small" fill="#325c49">Business rules run in services; constraints and transactions guard the final database write.</text>
+</svg>

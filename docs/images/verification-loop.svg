@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="335" viewBox="0 0 1200 335" role="img" aria-labelledby="title description">
+  <title id="title">Red, green, refactor, and verify workflow</title>
+  <desc id="description">A failing behavior test is run first, minimal code makes it pass, safe refactoring follows, and the full suite runs against an isolated PostgreSQL test database. The final report records real results.</desc>
+  <defs>
+    <linearGradient id="canvas" x2="1" y2="1"><stop stop-color="#f8fbff"/><stop offset="1" stop-color="#f7f5ff"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#233358" flood-opacity=".08"/></filter>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="#7584a2"/></marker>
+    <style>
+      .eyebrow{font:700 11px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:1.4px;fill:#5265aa}
+      .title{font:700 26px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#17223b}
+      .step{font:700 19px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#17223b}
+      .small{font:500 13px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#61718e}
+      .number{font:700 12px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#566580}
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1198" height="333" rx="22" fill="url(#canvas)" stroke="#e2e8f3" stroke-width="2"/>
+  <text x="42" y="43" class="eyebrow">ENGINEERING CHECK</text>
+  <text x="42" y="76" class="title">Tests are observed, not assumed</text>
+  <path d="M279 170H301" fill="none" stroke="#7e8caa" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M566 170H588" fill="none" stroke="#7e8caa" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M853 170H875" fill="none" stroke="#7e8caa" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <g filter="url(#shadow)">
+    <rect x="42" y="113" width="237" height="124" rx="16" fill="#ffffff" stroke="#f1d2d0"/>
+    <rect x="329" y="113" width="237" height="124" rx="16" fill="#ffffff" stroke="#d0e8d9"/>
+    <rect x="616" y="113" width="237" height="124" rx="16" fill="#ffffff" stroke="#d9ddf7"/>
+    <rect x="903" y="113" width="253" height="124" rx="16" fill="#eef2ff" stroke="#cbd6f5"/>
+  </g>
+  <circle cx="64" cy="138" r="6" fill="#d76b70"/>
+  <text x="80" y="143" class="number">01 / RED</text>
+  <text x="60" y="176" class="step">Write the test</text>
+  <text x="60" y="201" class="small">Run it. Check why it fails.</text>
+
+  <circle cx="351" cy="138" r="6" fill="#3caa77"/>
+  <text x="367" y="143" class="number">02 / GREEN</text>
+  <text x="347" y="176" class="step">Make it pass</text>
+  <text x="347" y="201" class="small">Add only the behavior needed.</text>
+
+  <circle cx="638" cy="138" r="6" fill="#827be0"/>
+  <text x="654" y="143" class="number">03 / REFACTOR</text>
+  <text x="634" y="176" class="step">Improve the code</text>
+  <text x="634" y="201" class="small">Run the same tests again.</text>
+
+  <circle cx="925" cy="138" r="6" fill="#516dd0"/>
+  <text x="941" y="143" class="number">04 / VERIFY</text>
+  <text x="921" y="176" class="step">Run the suite</text>
+  <text x="921" y="201" class="small">Use isolated PostgreSQL.</text>
+
+  <rect x="42" y="266" width="1114" height="41" rx="11" fill="#eaf4ef" stroke="#d2e8dc"/>
+  <text x="62" y="292" class="small" fill="#325c49">The committed test report records results. The ignored coverage folder provides local source-level detail.</text>
+</svg>

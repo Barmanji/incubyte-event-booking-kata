@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="545" viewBox="0 0 1200 545" role="img" aria-labelledby="title description">
+  <title id="title">Atomic booking and cancellation flows</title>
+  <desc id="description">Booking validates quantity, conditionally deducts seats, stores the price snapshot, and commits. Cancellation locks the event and booking, marks the booking cancelled, restores its original quantity, and commits. Failed operations roll back.</desc>
+  <defs>
+    <linearGradient id="canvas" x2="1" y2="1"><stop stop-color="#f8fbff"/><stop offset="1" stop-color="#f7f5ff"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#233358" flood-opacity=".08"/></filter>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="#7686a5"/></marker>
+    <style>
+      .eyebrow{font:700 11px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:1.4px;fill:#5265aa}
+      .title{font:700 26px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#17223b}
+      .lane{font:700 17px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#1b2944}
+      .label{font:700 17px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#1b2944}
+      .small{font:500 12.5px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#61718e}
+      .pill{font:700 11px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.5px;fill:#386751}
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1198" height="543" rx="22" fill="url(#canvas)" stroke="#e2e8f3" stroke-width="2"/>
+  <text x="42" y="43" class="eyebrow">INVENTORY INTEGRITY</text>
+  <text x="42" y="76" class="title">A booking either happens completely, or not at all</text>
+
+  <text x="42" y="121" class="lane">Book tickets</text>
+  <rect x="936" y="99" width="220" height="28" rx="14" fill="#e7f5ed"/>
+  <text x="953" y="118" class="pill">ONE DB TRANSACTION</text>
+  <path d="M270 189H298" fill="none" stroke="#7e8caa" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M558 189H586" fill="none" stroke="#7e8caa" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M846 189H874" fill="none" stroke="#7e8caa" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <g filter="url(#shadow)">
+    <rect x="42" y="147" width="228" height="88" rx="15" fill="#ffffff" stroke="#dce5f3"/>
+    <rect x="314" y="147" width="244" height="88" rx="15" fill="#ffffff" stroke="#dce5f3"/>
+    <rect x="602" y="147" width="244" height="88" rx="15" fill="#ffffff" stroke="#dce5f3"/>
+    <rect x="890" y="147" width="266" height="88" rx="15" fill="#eef2ff" stroke="#cbd6f5"/>
+  </g>
+  <text x="59" y="179" class="label">Validate request</text>
+  <text x="59" y="204" class="small">Positive integer, signed-in user</text>
+  <text x="331" y="179" class="label">Deduct seats</text>
+  <text x="331" y="204" class="small">Only if upcoming and enough remain</text>
+  <text x="619" y="179" class="label">Save booking</text>
+  <text x="619" y="204" class="small">Store quantity and price snapshot</text>
+  <text x="907" y="179" class="label">Commit together</text>
+  <text x="907" y="204" class="small">Inventory and record agree</text>
+  <path d="M436 235V260H575" fill="none" stroke="#d47879" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="590" y="245" width="322" height="32" rx="10" fill="#fff1f0" stroke="#f2d4d1"/>
+  <text x="606" y="266" class="small" fill="#a5484a">If a step fails, roll back every write.</text>
+
+  <line x1="42" y1="303" x2="1156" y2="303" stroke="#e3e9f4" stroke-width="2"/>
+  <text x="42" y="344" class="lane">Cancel a booking</text>
+  <rect x="936" y="322" width="220" height="28" rx="14" fill="#e7f5ed"/>
+  <text x="953" y="341" class="pill">ONE DB TRANSACTION</text>
+  <path d="M270 411H298" fill="none" stroke="#7e8caa" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M558 411H586" fill="none" stroke="#7e8caa" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M846 411H874" fill="none" stroke="#7e8caa" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <g filter="url(#shadow)">
+    <rect x="42" y="369" width="228" height="88" rx="15" fill="#ffffff" stroke="#dce5f3"/>
+    <rect x="314" y="369" width="244" height="88" rx="15" fill="#ffffff" stroke="#dce5f3"/>
+    <rect x="602" y="369" width="244" height="88" rx="15" fill="#ffffff" stroke="#dce5f3"/>
+    <rect x="890" y="369" width="266" height="88" rx="15" fill="#eef2ff" stroke="#cbd6f5"/>
+  </g>
+  <text x="59" y="401" class="label">Find booking</text>
+  <text x="59" y="426" class="small">Locate its event, or return 404</text>
+  <text x="331" y="401" class="label">Lock rows</text>
+  <text x="331" y="426" class="small">Event first, then booking</text>
+  <text x="619" y="401" class="label">Check and cancel</text>
+  <text x="619" y="426" class="small">Owner, confirmed, before start</text>
+  <text x="907" y="401" class="label">Restore seats</text>
+  <text x="907" y="426" class="small">Use the stored quantity once</text>
+  <text x="42" y="503" class="small">PostgreSQL row locks and conditional updates protect concurrent requests; a failed transaction leaves inventory unchanged.</text>
+</svg>

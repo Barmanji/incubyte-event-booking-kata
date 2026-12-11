@@ -31,3 +31,8 @@ it('shows backend field details with validation errors', () => {
   const error = { isAxiosError: true, response: { data: { error: { code: 'VALIDATION_ERROR', message: 'Invalid request.', details: [{ path: 'ticketPrice', message: 'Enter a valid price' }] } } } }
   expect(errorMessage(error)).toBe('Invalid request. ticketPrice: Enter a valid price')
 })
+
+it('shows a server error reference so the failure can be found in backend logs', () => {
+  const error = { isAxiosError: true, response: { data: { error: { code: 'INTERNAL_SERVER_ERROR', message: 'An unexpected error occurred.', requestId: '1bcddbf4-c18e-44fc-b129-7f0a9d2822e8' } } } }
+  expect(errorMessage(error)).toBe('An unexpected error occurred. Reference: 1bcddbf4-c18e-44fc-b129-7f0a9d2822e8')
+})

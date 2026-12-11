@@ -4,11 +4,11 @@ Run on 11 December 2026 from the repository workspace. These numbers come from e
 
 | Check | Result |
 | --- | --- |
-| `pnpm --filter frontend test:coverage` | 10 files passed, 21 tests passed |
-| First-party app statement coverage | 69.47% (198/285) |
-| Branch coverage | 61.74% (163/264) |
+| `pnpm --filter frontend test:coverage` | 10 files passed, 23 tests passed |
+| First-party app statement coverage | 69.93% (200/286) |
+| Branch coverage | 62.78% (167/266) |
 | Function coverage | 66.03% (70/106) |
-| Line coverage | 75.94% (161/212) |
+| Line coverage | 76.52% (163/213) |
 | `pnpm --filter frontend test:e2e` | 2 mocked API browser tests passed, 1 live test skipped by default |
 | `RUN_LIVE_E2E=1 pnpm --filter frontend exec playwright test e2e/live.spec.ts` | 1 real backend and PostgreSQL browser test passed |
 | `pnpm --filter frontend build` | Passed |

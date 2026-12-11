@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { AuthPage } from './AuthPage'
+import { register } from '@/api/auth'
 
 const signIn = vi.fn().mockResolvedValue(undefined)
 vi.mock('@/context/auth', () => ({ useAuth: () => ({ user: null, signIn }) }))
@@ -29,4 +30,17 @@ it('shows the login form after registration succeeds and the user follows the si
   await screen.findByText('Account created')
   fireEvent.click(screen.getByRole('link', { name: 'Go to sign in' }))
   expect(await screen.findByLabelText('Email')).toBeInTheDocument()
+})
+
+it('shows the backend reference when registration fails unexpectedly', async () => {
+  vi.mocked(register).mockRejectedValueOnce(Object.assign(new Error('Request failed'), {
+    isAxiosError: true,
+    response: { data: { error: { code: 'INTERNAL_SERVER_ERROR', message: 'An unexpected error occurred.', requestId: '1bcddbf4-c18e-44fc-b129-7f0a9d2822e8' } } },
+  }))
+  render(<MemoryRouter><AuthPage mode="register" /></MemoryRouter>)
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Example User' } })
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'user@example.com' } })
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'long-password' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Reference: 1bcddbf4-c18e-44fc-b129-7f0a9d2822e8')
 })

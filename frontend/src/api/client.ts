@@ -50,7 +50,8 @@ export function errorMessage(error: unknown): string {
     const problem = error.response?.data?.error
     if (!problem) return 'Could not connect to the server. Try again.'
     const details = problem.details?.map(({ path, message }) => `${path}: ${message}`).join('; ')
-    return details ? `${problem.message} ${details}` : problem.message
+    const reference = problem.requestId ? ` Reference: ${problem.requestId}` : ''
+    return `${problem.message}${details ? ` ${details}` : ''}${reference}`
   }
   return error instanceof Error ? error.message : 'Something went wrong. Try again.'
 }

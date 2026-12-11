@@ -1,8 +1,9 @@
+import { randomUUID } from "node:crypto";
 import type { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
 import { AppError } from "../utils/app-error.util.js";
 
-export const errorMiddleware: ErrorRequestHandler = (error, _request, response, _next) => {
+export const errorMiddleware: ErrorRequestHandler = (error, request, response, _next) => {
   if (error instanceof AppError) {
     response.status(error.statusCode).json({
       error: {
@@ -40,7 +41,22 @@ export const errorMiddleware: ErrorRequestHandler = (error, _request, response, 
     }
   }
 
+  const requestId = randomUUID();
+  const internalError = error instanceof Error ? error : new Error("Unknown thrown value.");
+
+  console.error(`[${requestId}] Unhandled API error`, {
+    method: request.method,
+    path: request.path,
+    name: internalError.name,
+    message: internalError.message,
+    stack: internalError.stack,
+  });
+
   response.status(500).json({
-    error: { code: "INTERNAL_SERVER_ERROR", message: "An unexpected error occurred." },
+    error: {
+      code: "INTERNAL_SERVER_ERROR",
+      message: "An unexpected error occurred.",
+      requestId,
+    },
   });
 };

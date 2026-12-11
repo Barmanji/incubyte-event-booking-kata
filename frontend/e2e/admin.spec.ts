@@ -42,6 +42,7 @@ test('administrator can create, add seats, edit, and delete an unbooked event', 
   await dialog.getByLabel('Starting seats').fill('5')
   await dialog.getByRole('button', { name: 'Create event' }).click()
   await expect(page.getByText('Tech Night')).toBeVisible()
+  if (process.env.CAPTURE_DOCS) await page.screenshot({ path: '../docs/images/frontend-admin.png', fullPage: true, animations: 'disabled' })
   await page.getByRole('button', { name: 'Add seats' }).click()
   await page.getByLabel('Seats to add').fill('3')
   await dialog.getByRole('button', { name: 'Add seats' }).click()

@@ -88,6 +88,8 @@ The interface uses a simple event-list-to-booking flow. Customers can register, 
 
 The [375px mobile view](docs/images/frontend-mobile.png) uses the same event flow. These screenshots were captured by the Playwright UI test with clearly identified fixture data, not a live deployment.
 
+![Administrator event table with inventory actions](docs/images/frontend-admin.png)
+
 ## Run it locally
 
 1. Install Node.js, pnpm `12.28.0`, and Docker with Compose. From the repository root, run `pnpm install`.

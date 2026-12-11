@@ -141,7 +141,7 @@ Protected routes use `Authorization: Bearer <access-token>`. The API returns err
 | `pnpm --filter frontend lint` | Lint application source and test configuration. |
 | `pnpm --filter frontend build` | Type-check and bundle the frontend. |
 
-The [recorded backend run](backend/reports/test-report.md) passed **64 tests in 23 files** with **89.71% statement coverage** and **77.82% branch coverage**. The [frontend run](frontend/reports/test-report.md) passed **23 Vitest tests**, **2 mocked API browser tests**, and **1 opt-in full-stack browser test**; first-party frontend statement coverage was **69.93%**. Coverage folders are ignored generated output.
+The [recorded backend run](backend/reports/test-report.md) passed **64 tests in 23 files** with **89.71% statement coverage** and **77.77% branch coverage**. The [frontend run](frontend/reports/test-report.md) passed **23 Vitest tests**, **2 mocked API browser tests**, and **1 opt-in full-stack browser test**; first-party frontend statement coverage was **69.93%**. Coverage folders are ignored generated output.
 
 ## Decisions and limits
 

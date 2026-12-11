@@ -17,7 +17,7 @@
 | Measure | Result |
 | --- | ---: |
 | Statements | 89.71% (497 / 554) |
-| Branches | 77.82% (179 / 230) |
+| Branches | 77.77% (182 / 234) |
 | Functions | 95.65% (88 / 92) |
 | Lines | 90.92% (461 / 507) |
 

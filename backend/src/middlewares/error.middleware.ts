@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
 import { AppError } from "../utils/app-error.util.js";
+import { getPostgresError } from "../utils/postgres-error.util.js";
 
 export const errorMiddleware: ErrorRequestHandler = (error, request, response, _next) => {
   if (error instanceof AppError) {
@@ -42,14 +43,14 @@ export const errorMiddleware: ErrorRequestHandler = (error, request, response, _
   }
 
   const requestId = randomUUID();
-  const internalError = error instanceof Error ? error : new Error("Unknown thrown value.");
+  const databaseError = getPostgresError(error);
 
   console.error(`[${requestId}] Unhandled API error`, {
     method: request.method,
     path: request.path,
-    name: internalError.name,
-    message: internalError.message,
-    stack: internalError.stack,
+    errorName: error instanceof Error ? error.name : typeof error,
+    ...(typeof databaseError.code === "string" ? { databaseCode: databaseError.code } : {}),
+    ...(typeof databaseError.constraint === "string" ? { databaseConstraint: databaseError.constraint } : {}),
   });
 
   response.status(500).json({

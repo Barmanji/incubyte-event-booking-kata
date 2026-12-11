@@ -17,6 +17,8 @@ describe("API documentation", () => {
     expect(response.body.paths["/api/auth/me"].get.security).toEqual([{ bearerAuth: [] }]);
     expect(response.body.paths["/api/events"].get.security).toEqual([{ bearerAuth: [] }]);
     expect(response.body.paths["/api/events"].post.security).toEqual([{ bearerAuth: [] }]);
+    expect(response.body.paths["/api/events/{id}/book"].post.security).toEqual([{ bearerAuth: [] }]);
+    expect(response.body.paths["/api/events/{id}/book"].post.requestBody.content["application/json"].schema.required).toEqual(["tickets"]);
   });
 
   it("serves the interactive Swagger UI", async () => {

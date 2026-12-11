@@ -32,7 +32,7 @@ let userAccessToken: string;
 const createEvent = async (options: { seats?: number; price?: string; startsAt?: string } = {}) => {
   const eventCode = `BOOKING-${randomUUID()}`.toUpperCase();
   eventCodes.push(eventCode);
-  const response = await request(app).post("/api/events").set("Authorization", `Bearer ${adminAccessToken}`).send({
+  const response = await request(app).post("/api/v1/events").set("Authorization", `Bearer ${adminAccessToken}`).send({
     eventCode,
     name: "Booking Test Event",
     venue: "Ghaziabad",
@@ -49,15 +49,15 @@ beforeAll(async () => {
   await seedAdministrator({ name: "Booking Admin", email: adminEmail, password: adminPassword });
   const admin = await pool.query<{ id: string }>("SELECT id FROM users WHERE email = $1", [adminEmail]);
   adminId = admin.rows[0]!.id;
-  const adminLogin = await request(app).post("/api/auth/login").set("Origin", frontendOrigin)
+  const adminLogin = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin)
     .send({ email: adminEmail, password: adminPassword });
   adminAccessToken = adminLogin.body.accessToken;
 
-  const registered = await request(app).post("/api/auth/register")
+  const registered = await request(app).post("/api/v1/auth/register")
     .send({ name: "Booking User", email: userEmail, password: userPassword });
   if (registered.status !== 201) throw new Error(`Booking user setup failed with status ${registered.status}.`);
   userId = registered.body.user.id;
-  const userLogin = await request(app).post("/api/auth/login").set("Origin", frontendOrigin)
+  const userLogin = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin)
     .send({ email: userEmail, password: userPassword });
   userAccessToken = userLogin.body.accessToken;
 });
@@ -72,10 +72,10 @@ afterAll(async () => {
   await pool.end();
 });
 
-describe("POST /api/events/:id/book", () => {
+describe("POST /api/v1/events/:id/book", () => {
   it("books tickets using exact database money arithmetic and persists the price snapshot", async () => {
     const event = await createEvent({ seats: 8, price: "0.10" });
-    const booking = await request(app).post(`/api/events/${event.id}/book`).set("Authorization", `Bearer ${userAccessToken}`)
+    const booking = await request(app).post(`/api/v1/events/${event.id}/book`).set("Authorization", `Bearer ${userAccessToken}`)
       .send({ tickets: 3 });
 
     expect(booking.status).toBe(201);
@@ -98,11 +98,11 @@ describe("POST /api/events/:id/book", () => {
     const invalidQuantities = [0, -1, 1.5, "1", undefined];
     for (const tickets of invalidQuantities) {
       const body = tickets === undefined ? {} : { tickets };
-      const result = await request(app).post(`/api/events/${event.id}/book`)
+      const result = await request(app).post(`/api/v1/events/${event.id}/book`)
         .set("Authorization", `Bearer ${userAccessToken}`).send(body);
       expect(result.status).toBe(400);
     }
-    const tooMany = await request(app).post(`/api/events/${event.id}/book`)
+    const tooMany = await request(app).post(`/api/v1/events/${event.id}/book`)
       .set("Authorization", `Bearer ${userAccessToken}`).send({ tickets: 3 });
     expect(tooMany.status).toBe(409);
     expect(tooMany.body.error.code).toBe("INSUFFICIENT_SEATS");
@@ -114,12 +114,12 @@ describe("POST /api/events/:id/book", () => {
 
   it("rejects events that have started and events that do not exist", async () => {
     const pastEvent = await createEvent({ startsAt: new Date(Date.now() - 60_000).toISOString() });
-    const past = await request(app).post(`/api/events/${pastEvent.id}/book`)
+    const past = await request(app).post(`/api/v1/events/${pastEvent.id}/book`)
       .set("Authorization", `Bearer ${userAccessToken}`).send({ tickets: 1 });
     expect(past.status).toBe(409);
     expect(past.body.error.code).toBe("EVENT_ALREADY_STARTED");
 
-    const missing = await request(app).post(`/api/events/${randomUUID()}/book`)
+    const missing = await request(app).post(`/api/v1/events/${randomUUID()}/book`)
       .set("Authorization", `Bearer ${userAccessToken}`).send({ tickets: 1 });
     expect(missing.status).toBe(404);
     expect(missing.body.error.code).toBe("EVENT_NOT_FOUND");
@@ -128,8 +128,8 @@ describe("POST /api/events/:id/book", () => {
   it("does not oversell when concurrent requests compete for the remaining seats", async () => {
     const event = await createEvent({ seats: 5 });
     const attempts = await Promise.all([
-      request(app).post(`/api/events/${event.id}/book`).set("Authorization", `Bearer ${userAccessToken}`).send({ tickets: 4 }),
-      request(app).post(`/api/events/${event.id}/book`).set("Authorization", `Bearer ${userAccessToken}`).send({ tickets: 4 }),
+      request(app).post(`/api/v1/events/${event.id}/book`).set("Authorization", `Bearer ${userAccessToken}`).send({ tickets: 4 }),
+      request(app).post(`/api/v1/events/${event.id}/book`).set("Authorization", `Bearer ${userAccessToken}`).send({ tickets: 4 }),
     ]);
     expect(attempts.map((result) => result.status).sort()).toEqual([201, 409]);
     const state = await pool.query<{ available_seats: number; booking_count: number }>(
@@ -140,8 +140,8 @@ describe("POST /api/events/:id/book", () => {
   it("preserves inventory when booking races an atomic administrator seat addition", async () => {
     const event = await createEvent({ seats: 3 });
     const [booking, addition] = await Promise.all([
-      request(app).post(`/api/events/${event.id}/book`).set("Authorization", `Bearer ${userAccessToken}`).send({ tickets: 5 }),
-      request(app).post(`/api/events/${event.id}/add-seats`).set("Authorization", `Bearer ${adminAccessToken}`).send({ seats: 4 }),
+      request(app).post(`/api/v1/events/${event.id}/book`).set("Authorization", `Bearer ${userAccessToken}`).send({ tickets: 5 }),
+      request(app).post(`/api/v1/events/${event.id}/add-seats`).set("Authorization", `Bearer ${adminAccessToken}`).send({ seats: 4 }),
     ]);
 
     expect(addition.status).toBe(200);
@@ -160,7 +160,7 @@ describe("POST /api/events/:id/book", () => {
     await pool.query(`CREATE TRIGGER ${triggerName} BEFORE INSERT ON bookings FOR EACH ROW EXECUTE FUNCTION ${functionName}()`);
 
     try {
-      const response = await request(app).post(`/api/events/${event.id}/book`)
+      const response = await request(app).post(`/api/v1/events/${event.id}/book`)
         .set("Authorization", `Bearer ${userAccessToken}`).send({ tickets: 2 });
       expect(response.status).toBe(500);
       const state = await pool.query<{ available_seats: number; booking_count: number }>(

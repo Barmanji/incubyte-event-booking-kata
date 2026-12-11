@@ -11,6 +11,7 @@ import eventRoutes from "./routes/event.routes.js";
 import bookingRoutes from "./routes/booking.routes.js";
 
 const app = express();
+const apiV1Prefix = "/api/v1";
 
 app.use(cors({ origin: environment.FRONTEND_ORIGIN, credentials: true }));
 app.use((request, response, next) => {
@@ -32,10 +33,10 @@ app.get("/api/docs.json", (_request, response) => {
 app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument, {
   swaggerOptions: { withCredentials: true },
 }));
-app.use("/api/healthcheck", healthcheckRoutes);
-app.use("/api/auth", authRoutes);
-app.use("/api/events", eventRoutes);
-app.use("/api/bookings", bookingRoutes);
+app.use(`${apiV1Prefix}/healthcheck`, healthcheckRoutes);
+app.use(`${apiV1Prefix}/auth`, authRoutes);
+app.use(`${apiV1Prefix}/events`, eventRoutes);
+app.use(`${apiV1Prefix}/bookings`, bookingRoutes);
 app.use(errorMiddleware);
 
 export default app;

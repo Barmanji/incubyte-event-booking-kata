@@ -9,19 +9,19 @@ describe("API documentation", () => {
     expect(response.status).toBe(200);
     expect(response.body.openapi).toMatch(/^3\./);
     expect(response.body.info.title).toBe("Incubyte Event Ticket Booking API");
-    expect(response.body.paths["/api/healthcheck"].get.responses["200"]).toBeDefined();
-    expect(response.body.paths["/api/auth/register"].post).toBeDefined();
-    expect(response.body.paths["/api/auth/login"].post).toBeDefined();
-    expect(response.body.paths["/api/auth/refresh"].post).toBeDefined();
-    expect(response.body.paths["/api/auth/logout"].post).toBeDefined();
-    expect(response.body.paths["/api/auth/me"].get.security).toEqual([{ bearerAuth: [] }]);
-    expect(response.body.paths["/api/events"].get.security).toEqual([{ bearerAuth: [] }]);
-    expect(response.body.paths["/api/events"].post.security).toEqual([{ bearerAuth: [] }]);
-    expect(response.body.paths["/api/events/{id}/book"].post.security).toEqual([{ bearerAuth: [] }]);
-    expect(response.body.paths["/api/events/{id}/book"].post.requestBody.content["application/json"].schema.required).toEqual(["tickets"]);
-    expect(response.body.paths["/api/events/{id}/add-seats"].post.security).toEqual([{ bearerAuth: [] }]);
-    expect(response.body.paths["/api/bookings/me"].get.security).toEqual([{ bearerAuth: [] }]);
-    expect(response.body.paths["/api/bookings/{id}/cancel"].post.security).toEqual([{ bearerAuth: [] }]);
+    expect(response.body.paths["/api/v1/healthcheck"].get.responses["200"]).toBeDefined();
+    expect(response.body.paths["/api/v1/auth/register"].post).toBeDefined();
+    expect(response.body.paths["/api/v1/auth/login"].post).toBeDefined();
+    expect(response.body.paths["/api/v1/auth/refresh"].post).toBeDefined();
+    expect(response.body.paths["/api/v1/auth/logout"].post).toBeDefined();
+    expect(response.body.paths["/api/v1/auth/me"].get.security).toEqual([{ bearerAuth: [] }]);
+    expect(response.body.paths["/api/v1/events"].get.security).toEqual([{ bearerAuth: [] }]);
+    expect(response.body.paths["/api/v1/events"].post.security).toEqual([{ bearerAuth: [] }]);
+    expect(response.body.paths["/api/v1/events/{id}/book"].post.security).toEqual([{ bearerAuth: [] }]);
+    expect(response.body.paths["/api/v1/events/{id}/book"].post.requestBody.content["application/json"].schema.required).toEqual(["tickets"]);
+    expect(response.body.paths["/api/v1/events/{id}/add-seats"].post.security).toEqual([{ bearerAuth: [] }]);
+    expect(response.body.paths["/api/v1/bookings/me"].get.security).toEqual([{ bearerAuth: [] }]);
+    expect(response.body.paths["/api/v1/bookings/{id}/cancel"].post.security).toEqual([{ bearerAuth: [] }]);
   });
 
   it("serves the interactive Swagger UI", async () => {
@@ -37,7 +37,7 @@ describe("API documentation", () => {
   });
 
   it("returns a successful healthcheck response", async () => {
-    const response = await request(app).get("/api/healthcheck");
+    const response = await request(app).get("/api/v1/healthcheck");
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ status: "ok" });

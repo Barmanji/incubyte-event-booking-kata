@@ -7,17 +7,17 @@
 ## Result
 
 - Test files: 21 passed
-- Tests: 53 passed
+- Tests: 54 passed
 - Failed or skipped tests: 0
-- Duration: 3.71 seconds
+- Duration: 3.42 seconds
 
 ## Coverage
 
 | Measure | Result |
 | --- | ---: |
-| Statements | 87.64% (461 / 526) |
+| Statements | 87.91% (473 / 538) |
 | Branches | 72.39% (160 / 221) |
-| Functions | 95.40% (83 / 87) |
-| Lines | 89.00% (429 / 482) |
+| Functions | 95.60% (87 / 91) |
+| Lines | 89.20% (438 / 491) |
 
 Coverage comes from Vitest's V8 provider. The project currently defines no coverage threshold, so these figures are descriptive rather than a pass/fail gate.

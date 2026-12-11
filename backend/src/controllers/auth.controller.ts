@@ -20,7 +20,7 @@ export const login: RequestHandler = async (request, response, next) => {
       httpOnly: true,
       secure: environment.NODE_ENV === "production",
       sameSite: "lax",
-      path: "/api/auth",
+      path: "/api/v1/auth",
       maxAge: refreshTokenMaxAge,
     });
     response.status(200).json({ accessToken, user });
@@ -76,5 +76,5 @@ const cookieOptions = () => ({
   httpOnly: true,
   secure: environment.NODE_ENV === "production",
   sameSite: "lax" as const,
-  path: "/api/auth",
+  path: "/api/v1/auth",
 });

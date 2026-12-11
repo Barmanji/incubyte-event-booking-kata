@@ -35,7 +35,7 @@ describe("authentication and administrator middleware", () => {
     let userId: string | undefined;
 
     try {
-      const registered = await request(app).post("/api/auth/register").send({
+      const registered = await request(app).post("/api/v1/auth/register").send({
         name: "Middleware User",
         email,
         password,
@@ -43,7 +43,7 @@ describe("authentication and administrator middleware", () => {
       expect(registered.status).toBe(201);
       userId = registered.body.user.id;
 
-      const loggedIn = await request(app).post("/api/auth/login").set("Origin", frontendOrigin).send({ email, password });
+      const loggedIn = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin).send({ email, password });
       expect(loggedIn.status).toBe(200);
       const accessToken = loggedIn.body.accessToken as string;
 

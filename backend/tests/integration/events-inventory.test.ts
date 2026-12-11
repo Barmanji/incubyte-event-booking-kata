@@ -32,7 +32,7 @@ let userAccessToken: string;
 const createEvent = async (seats = 5) => {
   const eventCode = `INVENTORY-${randomUUID()}`.toUpperCase();
   eventCodes.push(eventCode);
-  const response = await request(app).post("/api/events").set("Authorization", `Bearer ${adminAccessToken}`).send({
+  const response = await request(app).post("/api/v1/events").set("Authorization", `Bearer ${adminAccessToken}`).send({
     eventCode,
     name: "Inventory Test Event",
     venue: "Ghaziabad",
@@ -49,13 +49,13 @@ beforeAll(async () => {
   await seedAdministrator({ name: "Inventory Admin", email: adminEmail, password: adminPassword });
   const admin = await pool.query<{ id: string }>("SELECT id FROM users WHERE email = $1", [adminEmail]);
   adminId = admin.rows[0]!.id;
-  const adminLogin = await request(app).post("/api/auth/login").set("Origin", frontendOrigin)
+  const adminLogin = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin)
     .send({ email: adminEmail, password: adminPassword });
   adminAccessToken = adminLogin.body.accessToken;
-  const registration = await request(app).post("/api/auth/register")
+  const registration = await request(app).post("/api/v1/auth/register")
     .send({ name: "Inventory User", email: userEmail, password: userPassword });
   userId = registration.body.user.id;
-  const userLogin = await request(app).post("/api/auth/login").set("Origin", frontendOrigin)
+  const userLogin = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin)
     .send({ email: userEmail, password: userPassword });
   userAccessToken = userLogin.body.accessToken;
 });
@@ -70,15 +70,15 @@ afterAll(async () => {
   await pool.end();
 });
 
-describe("POST /api/events/:id/add-seats", () => {
+describe("POST /api/v1/events/:id/add-seats", () => {
   it("allows admins to increment inventory and rejects ordinary users", async () => {
     const event = await createEvent(5);
-    const added = await request(app).post(`/api/events/${event.id}/add-seats`)
+    const added = await request(app).post(`/api/v1/events/${event.id}/add-seats`)
       .set("Authorization", `Bearer ${adminAccessToken}`).send({ seats: 7 });
     expect(added.status).toBe(200);
     expect(added.body.event.availableSeats).toBe(12);
 
-    const forbidden = await request(app).post(`/api/events/${event.id}/add-seats`)
+    const forbidden = await request(app).post(`/api/v1/events/${event.id}/add-seats`)
       .set("Authorization", `Bearer ${userAccessToken}`).send({ seats: 1 });
     expect(forbidden.status).toBe(403);
     const seats = await pool.query<{ available_seats: number }>("SELECT available_seats FROM events WHERE id = $1", [event.id]);
@@ -89,7 +89,7 @@ describe("POST /api/events/:id/add-seats", () => {
     const event = await createEvent(5);
     for (const seats of [0, -1, 1.5, "2", undefined]) {
       const body = seats === undefined ? {} : { seats };
-      const result = await request(app).post(`/api/events/${event.id}/add-seats`)
+      const result = await request(app).post(`/api/v1/events/${event.id}/add-seats`)
         .set("Authorization", `Bearer ${adminAccessToken}`).send(body);
       expect(result.status).toBe(400);
     }
@@ -98,12 +98,12 @@ describe("POST /api/events/:id/add-seats", () => {
   });
 
   it("returns not found for missing events and rejects inventory integer overflow", async () => {
-    const missing = await request(app).post(`/api/events/${randomUUID()}/add-seats`)
+    const missing = await request(app).post(`/api/v1/events/${randomUUID()}/add-seats`)
       .set("Authorization", `Bearer ${adminAccessToken}`).send({ seats: 1 });
     expect(missing.status).toBe(404);
 
     const event = await createEvent(2_147_483_647);
-    const overflow = await request(app).post(`/api/events/${event.id}/add-seats`)
+    const overflow = await request(app).post(`/api/v1/events/${event.id}/add-seats`)
       .set("Authorization", `Bearer ${adminAccessToken}`).send({ seats: 1 });
     expect(overflow.status).toBe(409);
     expect(overflow.body.error.code).toBe("SEAT_LIMIT_EXCEEDED");
@@ -113,7 +113,7 @@ describe("POST /api/events/:id/add-seats", () => {
 
   it("preserves every increment when additions arrive concurrently", async () => {
     const event = await createEvent(0);
-    const results = await Promise.all([1, 2, 3].map(() => request(app).post(`/api/events/${event.id}/add-seats`)
+    const results = await Promise.all([1, 2, 3].map(() => request(app).post(`/api/v1/events/${event.id}/add-seats`)
       .set("Authorization", `Bearer ${adminAccessToken}`).send({ seats: 4 })));
     expect(results.map((result) => result.status)).toEqual([200, 200, 200]);
     const current = await pool.query<{ available_seats: number }>("SELECT available_seats FROM events WHERE id = $1", [event.id]);

@@ -27,7 +27,7 @@ let accessToken: string;
 const createEvent = async (startsAt = new Date(Date.now() + 86_400_000).toISOString()) => {
   const eventCode = `LIFECYCLE-${randomUUID()}`.toUpperCase();
   eventCodes.push(eventCode);
-  const response = await request(app).post("/api/events").set("Authorization", `Bearer ${accessToken}`).send({
+  const response = await request(app).post("/api/v1/events").set("Authorization", `Bearer ${accessToken}`).send({
     eventCode,
     name: "Lifecycle Event",
     venue: "Ghaziabad",
@@ -44,7 +44,7 @@ beforeAll(async () => {
   await seedAdministrator({ name: "Lifecycle Admin", email: adminEmail, password: adminPassword });
   const admin = await pool.query<{ id: string }>("SELECT id FROM users WHERE email = $1", [adminEmail]);
   adminId = admin.rows[0]!.id;
-  const login = await request(app).post("/api/auth/login").set("Origin", frontendOrigin)
+  const login = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin)
     .send({ email: adminEmail, password: adminPassword });
   accessToken = login.body.accessToken;
 });
@@ -63,7 +63,7 @@ describe("event update and deletion", () => {
     const event = await createEvent();
     await pool.query("UPDATE events SET updated_at = now() - interval '1 day' WHERE id = $1", [event.id]);
 
-    const updated = await request(app).put(`/api/events/${event.id}`).set("Authorization", `Bearer ${accessToken}`).send({
+    const updated = await request(app).put(`/api/v1/events/${event.id}`).set("Authorization", `Bearer ${accessToken}`).send({
       eventCode: event.eventCode.toLowerCase(),
       name: "Revised Event",
       venue: "New Delhi",
@@ -87,7 +87,7 @@ describe("event update and deletion", () => {
   it("rejects duplicate event codes and malformed update payloads", async () => {
     const first = await createEvent();
     const second = await createEvent();
-    const duplicate = await request(app).put(`/api/events/${second.id}`).set("Authorization", `Bearer ${accessToken}`).send({
+    const duplicate = await request(app).put(`/api/v1/events/${second.id}`).set("Authorization", `Bearer ${accessToken}`).send({
       eventCode: first.eventCode.toLowerCase(),
       name: "Duplicate Code",
       venue: "New Delhi",
@@ -98,7 +98,7 @@ describe("event update and deletion", () => {
     expect(duplicate.status, JSON.stringify(duplicate.body)).toBe(409);
     expect(duplicate.body.error.code).toBe("EVENT_CODE_ALREADY_EXISTS");
 
-    const inventoryOverride = await request(app).put(`/api/events/${second.id}`).set("Authorization", `Bearer ${accessToken}`).send({
+    const inventoryOverride = await request(app).put(`/api/v1/events/${second.id}`).set("Authorization", `Bearer ${accessToken}`).send({
       eventCode: second.eventCode,
       name: "Invalid Inventory Override",
       venue: "New Delhi",
@@ -121,14 +121,14 @@ describe("event update and deletion", () => {
       ticketPrice: "20.00",
     };
 
-    const intoPast = await request(app).put(`/api/events/${event.id}`).set("Authorization", `Bearer ${accessToken}`).send({
+    const intoPast = await request(app).put(`/api/v1/events/${event.id}`).set("Authorization", `Bearer ${accessToken}`).send({
       ...input,
       startsAt: new Date(Date.now() - 60_000).toISOString(),
     });
     expect(intoPast.status).toBe(409);
     expect(intoPast.body.error.code).toBe("RESCHEDULE_REQUIRES_FUTURE_TIME");
 
-    const future = await request(app).put(`/api/events/${event.id}`).set("Authorization", `Bearer ${accessToken}`).send({
+    const future = await request(app).put(`/api/v1/events/${event.id}`).set("Authorization", `Bearer ${accessToken}`).send({
       ...input,
       startsAt: new Date(Date.now() + 2 * 86_400_000).toISOString(),
     });
@@ -138,19 +138,19 @@ describe("event update and deletion", () => {
   it("preserves events with any booking history and deletes an unbooked event", async () => {
     const booked = await createEvent();
     await pool.query("INSERT INTO bookings (user_id, event_id, quantity, total_price, status, cancelled_at) VALUES ($1, $2, 1, '20.00', 'CANCELLED', now())", [adminId, booked.id]);
-    const conflict = await request(app).delete(`/api/events/${booked.id}`).set("Authorization", `Bearer ${accessToken}`);
+    const conflict = await request(app).delete(`/api/v1/events/${booked.id}`).set("Authorization", `Bearer ${accessToken}`);
     expect(conflict.status).toBe(409);
     expect(conflict.body.error.code).toBe("EVENT_HAS_BOOKINGS");
 
     const unbooked = await createEvent();
-    const deleted = await request(app).delete(`/api/events/${unbooked.id}`).set("Authorization", `Bearer ${accessToken}`);
+    const deleted = await request(app).delete(`/api/v1/events/${unbooked.id}`).set("Authorization", `Bearer ${accessToken}`);
     expect(deleted.status).toBe(204);
   });
 
   it("rejects malformed or missing event identifiers", async () => {
-    const malformed = await request(app).put("/api/events/not-a-uuid").set("Authorization", `Bearer ${accessToken}`).send({});
+    const malformed = await request(app).put("/api/v1/events/not-a-uuid").set("Authorization", `Bearer ${accessToken}`).send({});
     expect(malformed.status).toBe(400);
-    const missing = await request(app).delete(`/api/events/${randomUUID()}`).set("Authorization", `Bearer ${accessToken}`);
+    const missing = await request(app).delete(`/api/v1/events/${randomUUID()}`).set("Authorization", `Bearer ${accessToken}`);
     expect(missing.status).toBe(404);
   });
 });

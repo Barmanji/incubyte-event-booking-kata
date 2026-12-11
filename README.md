@@ -66,7 +66,7 @@ pnpm --filter backend db:test:migrate
 pnpm --filter backend dev
 ```
 
-The development command starts the configured database container and API. On startup, the API prints its actual port and links. With the default port, the API is at `http://localhost:8000`, Swagger UI at `http://localhost:8000/api/docs`, OpenAPI JSON at `http://localhost:8000/api/docs.json`, and healthcheck at `http://localhost:8000/api/healthcheck`.
+The development command starts the configured database container and API. On startup, the API prints its actual port and links. With the default port, the versioned API base is `http://localhost:8000/api/v1`, Swagger UI is at `http://localhost:8000/api/docs`, OpenAPI JSON is at `http://localhost:8000/api/docs.json`, and healthcheck is at `http://localhost:8000/api/v1/healthcheck`.
 
 Create the configured administrator with `pnpm --filter backend db:seed:admin`. The seed leaves an existing administrator unchanged and fails safely if the email belongs to a regular user.
 
@@ -76,11 +76,13 @@ All event and booking routes require a Bearer access token. Authentication uses 
 
 | Area | Routes |
 | --- | --- |
-| Authentication | `POST /api/auth/register`, `/login`, `/refresh`, `/logout`; `GET /api/auth/me` |
-| Events | `GET /api/events`, `GET /api/events/search`; admin `POST /api/events`, `PUT /api/events/:id`, `DELETE /api/events/:id` |
-| Inventory and bookings | `POST /api/events/:id/book`, admin `POST /api/events/:id/add-seats`, `GET /api/bookings/me`, `POST /api/bookings/:id/cancel` |
+| Authentication | `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout`; `GET /api/v1/auth/me` |
+| Events | `GET /api/v1/events`, `GET /api/v1/events/search`; admin `POST /api/v1/events`, `PUT /api/v1/events/:id`, `DELETE /api/v1/events/:id` |
+| Inventory and bookings | `POST /api/v1/events/:id/book`, admin `POST /api/v1/events/:id/add-seats`, `GET /api/v1/bookings/me`, `POST /api/v1/bookings/:id/cancel` |
 
 Booking requests use `{ "tickets": 2 }`. Prices are decimal strings in API responses, for example `"39.90"`. Errors use `{ "error": { "code": "...", "message": "...", "details": [] } }` when field details are available.
+
+For Postman, import the [v1 collection](postman/Incubyte-Event-Booking-v1.postman_collection.json). The live OpenAPI JSON is also available at `http://localhost:8000/api/docs.json` while the backend is running.
 
 ## Checks
 

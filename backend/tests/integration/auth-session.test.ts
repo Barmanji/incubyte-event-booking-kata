@@ -36,35 +36,35 @@ describe("authentication session lifecycle", () => {
     let userId: string | undefined;
 
     try {
-      const registered = await request(app).post("/api/auth/register").send({ name: "Session User", email, password });
+      const registered = await request(app).post("/api/v1/auth/register").send({ name: "Session User", email, password });
       expect(registered.status).toBe(201);
       userId = registered.body.user.id;
 
-      const login = await request(app).post("/api/auth/login").set("Origin", frontendOrigin).send({ email, password });
+      const login = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin).send({ email, password });
       expect(login.status).toBe(200);
       const oldCookie = refreshCookie(login.headers["set-cookie"] as string[] | undefined);
       const oldToken = oldCookie.slice("refreshToken=".length);
 
-      const refreshTokenAsAccess = await request(app).get("/api/auth/me")
+      const refreshTokenAsAccess = await request(app).get("/api/v1/auth/me")
         .set("Authorization", `Bearer ${oldToken}`);
       expect(refreshTokenAsAccess.status).toBe(401);
 
-      const accessTokenAsRefresh = await request(app).post("/api/auth/refresh")
+      const accessTokenAsRefresh = await request(app).post("/api/v1/auth/refresh")
         .set("Origin", frontendOrigin)
         .set("Cookie", `refreshToken=${login.body.accessToken}`);
       expect(accessTokenAsRefresh.status).toBe(401);
 
-      const untrustedRefresh = await request(app).post("/api/auth/refresh").set("Cookie", oldCookie);
+      const untrustedRefresh = await request(app).post("/api/v1/auth/refresh").set("Cookie", oldCookie);
       expect(untrustedRefresh.status).toBe(403);
 
-      const me = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${login.body.accessToken}`);
+      const me = await request(app).get("/api/v1/auth/me").set("Authorization", `Bearer ${login.body.accessToken}`);
       expect(me.status).toBe(200);
       expect(me.body).toMatchObject({ id: userId, email, role: "USER" });
       expect(me.body).not.toHaveProperty("passwordHash");
 
       const refreshAttempts = await Promise.all([
-        request(app).post("/api/auth/refresh").set("Origin", frontendOrigin).set("Cookie", oldCookie),
-        request(app).post("/api/auth/refresh").set("Origin", frontendOrigin).set("Cookie", oldCookie),
+        request(app).post("/api/v1/auth/refresh").set("Origin", frontendOrigin).set("Cookie", oldCookie),
+        request(app).post("/api/v1/auth/refresh").set("Origin", frontendOrigin).set("Cookie", oldCookie),
       ]);
       expect(refreshAttempts.map((response) => response.status).sort()).toEqual([200, 401]);
 
@@ -80,7 +80,7 @@ describe("authentication session lifecycle", () => {
       );
       expect(storedBeforeStaleLogout.rows[0]?.refresh_token_hash).toBe(hashRefreshToken(newToken));
 
-      const staleLogout = await request(app).post("/api/auth/logout").set("Origin", frontendOrigin).set("Cookie", oldCookie);
+      const staleLogout = await request(app).post("/api/v1/auth/logout").set("Origin", frontendOrigin).set("Cookie", oldCookie);
       expect(staleLogout.status).toBe(204);
       const afterStaleLogout = await pool.query<{ refresh_token_hash: string | null }>(
         "SELECT refresh_token_hash FROM users WHERE id = $1",
@@ -88,7 +88,7 @@ describe("authentication session lifecycle", () => {
       );
       expect(afterStaleLogout.rows[0]?.refresh_token_hash).toBe(hashRefreshToken(newToken));
 
-      const logout = await request(app).post("/api/auth/logout").set("Origin", frontendOrigin).set("Cookie", newCookie);
+      const logout = await request(app).post("/api/v1/auth/logout").set("Origin", frontendOrigin).set("Cookie", newCookie);
       expect(logout.status).toBe(204);
       const afterLogout = await pool.query<{ refresh_token_hash: string | null }>(
         "SELECT refresh_token_hash FROM users WHERE id = $1",

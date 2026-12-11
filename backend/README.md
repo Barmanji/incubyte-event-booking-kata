@@ -2,6 +2,8 @@
 
 The backend is the system of record for users, events, bookings, and ticket inventory. It exposes a TypeScript and Express REST API, stores data in PostgreSQL through Drizzle ORM, and publishes interactive API documentation with Swagger. Booking and cancellation operations keep the booking record and seat count in the same database transaction.
 
+All application endpoints use the `/api/v1` prefix. The Swagger UI and its OpenAPI JSON remain available at `/api/docs` and `/api/docs.json`.
+
 ## How a request moves
 
 ```mermaid
@@ -37,3 +39,5 @@ pnpm --filter backend dev
 ```
 
 The development command starts the configured database container and the API. On startup, the server prints its actual API, Swagger UI, OpenAPI JSON, and healthcheck URLs. Database migration, test, and API behavior details are in the [main repository guide](../README.md).
+
+To make requests from Postman, import the [v1 collection](../postman/Incubyte-Event-Booking-v1.postman_collection.json). Its default base URL is `http://localhost:8000/api/v1`; the API's current OpenAPI JSON is served at `/api/docs.json`.

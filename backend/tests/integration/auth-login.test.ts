@@ -24,19 +24,19 @@ afterAll(async () => {
   await pool.end();
 });
 
-describe("POST /api/auth/login", () => {
+describe("POST /api/v1/auth/login", () => {
   it("issues an access token and an HttpOnly refresh cookie for valid credentials", async () => {
     const email = `login-${randomUUID()}@example.test`;
 
     try {
-      const registration = await request(app).post("/api/auth/register").send({
+      const registration = await request(app).post("/api/v1/auth/register").send({
         name: "Login User",
         email,
         password,
       });
       expect(registration.status).toBe(201);
 
-      const response = await request(app).post("/api/auth/login").set("Origin", frontendOrigin).send({ email, password });
+      const response = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin).send({ email, password });
 
       expect(response.status).toBe(200);
       expect(response.body.accessToken).toEqual(expect.any(String));
@@ -45,7 +45,7 @@ describe("POST /api/auth/login", () => {
       expect(response.body).not.toHaveProperty("refreshToken");
       expect(response.headers["set-cookie"]).toEqual(expect.arrayContaining([
         expect.stringContaining("HttpOnly"),
-        expect.stringContaining("Path=/api/auth"),
+        expect.stringContaining("Path=/api/v1/auth"),
       ]));
 
       const stored = await pool.query<{ refresh_token_hash: string | null }>(
@@ -59,7 +59,7 @@ describe("POST /api/auth/login", () => {
   });
 
   it("uses one generic error for an unknown email and an incorrect password", async () => {
-    const unknown = await request(app).post("/api/auth/login").set("Origin", frontendOrigin).send({
+    const unknown = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin).send({
       email: `missing-${randomUUID()}@example.test`,
       password,
     });

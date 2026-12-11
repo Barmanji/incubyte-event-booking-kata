@@ -22,12 +22,12 @@ afterAll(async () => {
   await pool.end();
 });
 
-describe("POST /api/auth/register", () => {
+describe("POST /api/v1/auth/register", () => {
   it("creates a USER and returns only sanitized user information", async () => {
     const email = `register-${randomUUID()}@example.test`;
 
     try {
-      const response = await request(app).post("/api/auth/register").send({
+      const response = await request(app).post("/api/v1/auth/register").send({
         name: "Example User",
         email: email.toUpperCase(),
         password: "example-password",

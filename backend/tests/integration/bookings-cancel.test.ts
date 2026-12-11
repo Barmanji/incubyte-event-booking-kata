@@ -25,10 +25,10 @@ const events: { id: string; code: string; seats: number }[] = [];
 const bookingIds: string[] = [];
 
 const registerAndLogin = async (user: typeof users[number]) => {
-  const registered = await request(app).post("/api/auth/register").send({ ...user, password });
+  const registered = await request(app).post("/api/v1/auth/register").send({ ...user, password });
   if (registered.status !== 201) throw new Error(`Cancellation test user setup failed with status ${registered.status}.`);
   userIds.push(registered.body.user.id);
-  const login = await request(app).post("/api/auth/login").set("Origin", frontendOrigin).send({ email: user.email, password });
+  const login = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin).send({ email: user.email, password });
   if (login.status !== 200) throw new Error(`Cancellation test login failed with status ${login.status}.`);
   tokens.set(user.email, login.body.accessToken as string);
 };
@@ -66,16 +66,16 @@ afterAll(async () => {
   await pool.end();
 });
 
-describe("POST /api/bookings/:id/cancel", () => {
+describe("POST /api/v1/bookings/:id/cancel", () => {
   it("cancels an owner's confirmed booking and restores its original ticket quantity once", async () => {
-    const response = await request(app).post(`/api/bookings/${bookingIds[0]}/cancel`)
+    const response = await request(app).post(`/api/v1/bookings/${bookingIds[0]}/cancel`)
       .set("Authorization", `Bearer ${tokens.get(users[0]!.email)}`);
     expect(response.status).toBe(200);
     expect(response.body.booking).toMatchObject({ id: bookingIds[0], status: "CANCELLED" });
     expect(response.body.booking.cancelledAt).toEqual(expect.any(String));
     const inventory = await pool.query<{ available_seats: number }>("SELECT available_seats FROM events WHERE id=$1", [events[0]!.id]);
     expect(inventory.rows[0]!.available_seats).toBe(7);
-    const repeated = await request(app).post(`/api/bookings/${bookingIds[0]}/cancel`)
+    const repeated = await request(app).post(`/api/v1/bookings/${bookingIds[0]}/cancel`)
       .set("Authorization", `Bearer ${tokens.get(users[0]!.email)}`);
     expect(repeated.status).toBe(409);
     const afterRepeat = await pool.query<{ available_seats: number }>("SELECT available_seats FROM events WHERE id=$1", [events[0]!.id]);
@@ -84,14 +84,14 @@ describe("POST /api/bookings/:id/cancel", () => {
 
   it("hides another user's booking from both regular users and administrators", async () => {
     for (const user of [users[1]!, users[2]!]) {
-      const response = await request(app).post(`/api/bookings/${bookingIds[1]}/cancel`)
+      const response = await request(app).post(`/api/v1/bookings/${bookingIds[1]}/cancel`)
         .set("Authorization", `Bearer ${tokens.get(user.email)}`);
       expect(response.status).toBe(404);
     }
   });
 
   it("rejects cancellation after the event starts without changing inventory", async () => {
-    const response = await request(app).post(`/api/bookings/${bookingIds[1]}/cancel`)
+    const response = await request(app).post(`/api/v1/bookings/${bookingIds[1]}/cancel`)
       .set("Authorization", `Bearer ${tokens.get(users[0]!.email)}`);
     expect(response.status).toBe(409);
     expect(response.body.error.code).toBe("EVENT_ALREADY_STARTED");
@@ -100,7 +100,7 @@ describe("POST /api/bookings/:id/cancel", () => {
   });
 
   it("restores inventory only once when cancellation requests race", async () => {
-    const sendCancellation = () => request(app).post(`/api/bookings/${bookingIds[2]}/cancel`)
+    const sendCancellation = () => request(app).post(`/api/v1/bookings/${bookingIds[2]}/cancel`)
       .set("Authorization", `Bearer ${tokens.get(users[0]!.email)}`);
     const responses = await Promise.all([sendCancellation(), sendCancellation()]);
     expect(responses.map(({ status }) => status).sort()).toEqual([200, 409]);
@@ -109,9 +109,9 @@ describe("POST /api/bookings/:id/cancel", () => {
   });
 
   it("requires authentication and validates booking IDs", async () => {
-    const unauthenticated = await request(app).post(`/api/bookings/${bookingIds[0]}/cancel`);
+    const unauthenticated = await request(app).post(`/api/v1/bookings/${bookingIds[0]}/cancel`);
     expect(unauthenticated.status).toBe(401);
-    const invalidId = await request(app).post("/api/bookings/not-a-uuid/cancel")
+    const invalidId = await request(app).post("/api/v1/bookings/not-a-uuid/cancel")
       .set("Authorization", `Bearer ${tokens.get(users[0]!.email)}`);
     expect(invalidId.status).toBe(400);
   });

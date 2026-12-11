@@ -1,4 +1,5 @@
 import { healthcheckPath } from "./healthcheck.swagger.js";
+import { eventCollectionPath } from "./event.swagger.js";
 import { currentUserPath, loginPath, logoutPath, refreshPath, registerPath } from "./auth.swagger.js";
 
 export const openApiDocument = {
@@ -15,6 +16,7 @@ export const openApiDocument = {
     "/api/auth/refresh": refreshPath,
     "/api/auth/logout": logoutPath,
     "/api/auth/me": currentUserPath,
+    "/api/events": eventCollectionPath,
   },
   components: {
     securitySchemes: {

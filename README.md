@@ -86,3 +86,9 @@ Core rules include positive ticket quantities, no booking of past events, no boo
 ## Engineering approach
 
 Build behavior in small increments. Write a focused failing test first, make the smallest change that passes, then refactor while keeping checks green. Discuss ambiguous product rules, such as what happens to bookings when an event is deleted, before encoding a decision.
+
+## My AI Usage
+
+I used ChatGPT (OpenAI) as a pair-programming and writing assistant for the project documentation. It helped inspect the repository structure and package scripts, draft and revise the root, backend, and frontend READMEs, and create Mermaid diagrams. I directed it to check the repository before describing commands or features, and to distinguish the planned booking system from the scaffold that is implemented today.
+
+AI made it faster to organize the documentation and produce a useful first draft. It can still make unsupported assumptions, so generated details need to be checked against the code and project requirements. I am responsible for understanding the design choices, verifying what goes into the repository, and being able to explain the work in an interview.

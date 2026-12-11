@@ -13,10 +13,15 @@ describe("API documentation", () => {
   });
 
   it("serves the interactive Swagger UI", async () => {
-    const response = await request(app).get("/api/docs/");
+    const landingResponse = await request(app).get("/api/docs");
 
-    expect(response.status).toBe(200);
-    expect(response.text).toContain("Swagger UI");
+    expect(landingResponse.status).toBe(301);
+    expect(landingResponse.headers.location).toBe("/api/docs/");
+
+    const uiResponse = await request(app).get(landingResponse.headers.location);
+
+    expect(uiResponse.status).toBe(200);
+    expect(uiResponse.text).toContain("Swagger UI");
   });
 
   it("returns a successful healthcheck response", async () => {

@@ -10,5 +10,5 @@ export default defineConfig({
       "@": new URL("./src", import.meta.url).pathname,
     },
   },
-  server: { proxy: { "/api": "http://localhost:8000" } },
+  server: { proxy: { "/api": process.env.API_PROXY_TARGET ?? "http://localhost:8000" } },
 });

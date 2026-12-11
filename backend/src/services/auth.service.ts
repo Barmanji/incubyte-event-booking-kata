@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { users } from "../db/schema/users.schema.js";
 import { AppError } from "../utils/app-error.util.js";
+import { getPostgresError } from "../utils/postgres-error.util.js";
 import type { LoginUserInput, RegisterUserInput } from "../validators/auth.validator.js";
 import { comparePassword, hashPassword } from "../utils/password.util.js";
 import { expiryToMilliseconds, environment } from "../config/env.config.js";
@@ -27,10 +28,8 @@ export const registerUser = async ({ name, email, password }: RegisterUserInput)
 
     return user;
   } catch (error) {
-    if (
-      typeof error === "object" && error !== null && "code" in error && error.code === "23505" &&
-      "constraint" in error && error.constraint === "users_email_unique"
-    ) {
+    const databaseError = getPostgresError(error);
+    if (databaseError.code === "23505" && databaseError.constraint === "users_email_unique") {
       throw new AppError(409, "EMAIL_ALREADY_EXISTS", "An account with this email already exists.");
     }
 

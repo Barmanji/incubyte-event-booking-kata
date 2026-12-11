@@ -3,16 +3,8 @@ import { db } from "../db/index.js";
 import { bookings } from "../db/schema/bookings.schema.js";
 import { events } from "../db/schema/events.schema.js";
 import { AppError } from "../utils/app-error.util.js";
+import { getPostgresError } from "../utils/postgres-error.util.js";
 import type { CreateEventInput, SearchEventsInput, UpdateEventInput } from "../validators/event.validator.js";
-
-const getPostgresError = (error: unknown): { code?: unknown; constraint?: unknown } => {
-  const cause = typeof error === "object" && error !== null && "cause" in error ? error.cause : error;
-  if (typeof cause !== "object" || cause === null) return {};
-  return {
-    ...( "code" in cause ? { code: cause.code } : {}),
-    ...( "constraint" in cause ? { constraint: cause.constraint } : {}),
-  };
-};
 
 export const createEvent = async (input: CreateEventInput) => {
   try {

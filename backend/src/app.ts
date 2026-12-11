@@ -9,6 +9,7 @@ import { errorMiddleware } from "./middlewares/error.middleware.js";
 import { environment } from "./config/env.config.js";
 import eventRoutes from "./routes/event.routes.js";
 import bookingRoutes from "./routes/booking.routes.js";
+import { AppError } from "./utils/app-error.util.js";
 
 const app = express();
 const apiV1Prefix = "/api/v1";
@@ -41,6 +42,9 @@ app.use("/api/healthcheck", healthcheckRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/bookings", bookingRoutes);
+app.use((_request, _response, next) => {
+  next(new AppError(404, "ROUTE_NOT_FOUND", "The requested route was not found."));
+});
 app.use(errorMiddleware);
 
 export default app;

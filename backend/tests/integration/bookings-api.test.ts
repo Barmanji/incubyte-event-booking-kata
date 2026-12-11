@@ -136,4 +136,39 @@ describe("POST /api/events/:id/book", () => {
       "SELECT e.available_seats, count(b.id)::int AS booking_count FROM events e LEFT JOIN bookings b ON b.event_id=e.id WHERE e.id=$1 GROUP BY e.id", [event.id]);
     expect(state.rows[0]).toEqual({ available_seats: 1, booking_count: 1 });
   });
+
+  it("preserves inventory when booking races an atomic administrator seat addition", async () => {
+    const event = await createEvent({ seats: 3 });
+    const [booking, addition] = await Promise.all([
+      request(app).post(`/api/events/${event.id}/book`).set("Authorization", `Bearer ${userAccessToken}`).send({ tickets: 5 }),
+      request(app).post(`/api/events/${event.id}/add-seats`).set("Authorization", `Bearer ${adminAccessToken}`).send({ seats: 4 }),
+    ]);
+
+    expect(addition.status).toBe(200);
+    expect([201, 409]).toContain(booking.status);
+    if (booking.status === 409) expect(booking.body.error.code).toBe("INSUFFICIENT_SEATS");
+    const state = await pool.query<{ available_seats: number; booked_tickets: number }>(
+      "SELECT e.available_seats, COALESCE(sum(b.quantity), 0)::int AS booked_tickets FROM events e LEFT JOIN bookings b ON b.event_id=e.id WHERE e.id=$1 GROUP BY e.id", [event.id]);
+    expect(state.rows[0]!.available_seats + state.rows[0]!.booked_tickets).toBe(7);
+  });
+
+  it("rolls back the seat deduction if inserting the booking fails", async () => {
+    const event = await createEvent({ seats: 6 });
+    const functionName = `reject_booking_${randomUUID().replaceAll("-", "")}`;
+    const triggerName = `reject_booking_${randomUUID().replaceAll("-", "")}`;
+    await pool.query(`CREATE FUNCTION ${functionName}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.event_id = '${event.id}'::uuid THEN RAISE EXCEPTION 'forced booking insert failure'; END IF; RETURN NEW; END $$`);
+    await pool.query(`CREATE TRIGGER ${triggerName} BEFORE INSERT ON bookings FOR EACH ROW EXECUTE FUNCTION ${functionName}()`);
+
+    try {
+      const response = await request(app).post(`/api/events/${event.id}/book`)
+        .set("Authorization", `Bearer ${userAccessToken}`).send({ tickets: 2 });
+      expect(response.status).toBe(500);
+      const state = await pool.query<{ available_seats: number; booking_count: number }>(
+        "SELECT e.available_seats, count(b.id)::int AS booking_count FROM events e LEFT JOIN bookings b ON b.event_id=e.id WHERE e.id=$1 GROUP BY e.id", [event.id]);
+      expect(state.rows[0]).toEqual({ available_seats: 6, booking_count: 0 });
+    } finally {
+      await pool.query(`DROP TRIGGER ${triggerName} ON bookings`);
+      await pool.query(`DROP FUNCTION ${functionName}()`);
+    }
+  });
 });

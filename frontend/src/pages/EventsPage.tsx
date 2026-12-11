@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarDays, MapPin, Search, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,8 @@ export function EventsPage() {
   const [draft, setDraft] = useState<EventFilters>(emptyFilters)
   const [filters, setFilters] = useState<EventFilters>(emptyFilters)
   const [selected, setSelected] = useState<Event | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 60_000); return () => window.clearInterval(timer) }, [])
   const { data: events = [], isLoading, isError, error, refetch } = useQuery({ queryKey: ['events', filters], queryFn: () => listEvents(filters) })
   function apply(event: React.FormEvent) {
     event.preventDefault()
@@ -40,7 +42,7 @@ export function EventsPage() {
     {!isLoading && !isError && events.length === 0 && <div className="surface p-12 text-center"><h3 className="text-xl font-semibold">No events found</h3><p className="muted mt-2">Try another search or come back soon.</p></div>}
     <div className="grid gap-4">{events.map((event) => <article key={event.id} className="surface p-5 sm:p-7 grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] items-center">
       <div className="min-w-0"><p className="eyebrow">{event.category} · {event.eventCode}</p><h3 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-2 break-words">{event.name}</h3><div className="flex flex-wrap gap-x-5 gap-y-2 mt-4 text-sm muted"><span className="inline-flex items-center gap-2"><CalendarDays size={16} aria-hidden="true" />{formatDate(event.startsAt)}</span><span className="inline-flex items-center gap-2"><MapPin size={16} aria-hidden="true" />{event.venue}</span></div></div>
-      <div className="sm:text-right flex sm:flex-col items-center sm:items-end justify-between gap-3"><div><p className="text-xs muted">From</p><p className="font-semibold text-xl tabular-nums">{formatMoney(event.ticketPrice)}</p><p className="text-xs muted">{event.availableSeats === 0 ? 'Sold out' : `${event.availableSeats} seats left`}</p></div><Button disabled={event.availableSeats === 0 || new Date(event.startsAt).getTime() <= Date.now()} onClick={() => setSelected(event)}>{event.availableSeats === 0 ? 'Sold out' : 'Book tickets'}</Button></div>
+      <div className="sm:text-right flex sm:flex-col items-center sm:items-end justify-between gap-3"><div><p className="text-xs muted">From</p><p className="font-semibold text-xl tabular-nums">{formatMoney(event.ticketPrice)}</p><p className="text-xs muted">{event.availableSeats === 0 ? 'Sold out' : `${event.availableSeats} seats left`}</p></div><Button disabled={event.availableSeats === 0 || new Date(event.startsAt).getTime() <= now} onClick={() => setSelected(event)}>{event.availableSeats === 0 ? 'Sold out' : 'Book tickets'}</Button></div>
     </article>)}</div>
     {selected && <BookingDialog event={selected} open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null) }} />}
   </div>

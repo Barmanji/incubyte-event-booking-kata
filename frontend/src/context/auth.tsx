@@ -15,13 +15,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const current = ++generation.current
+    let active = true
     setSessionExpiredHandler(() => { setUser(null); queryClient.clear() })
     refreshAccessToken().then(currentUser).then((restored) => {
-      if (generation.current === current) setUser(restored)
-    }).catch(() => { if (generation.current === current) setUser(null) }).finally(() => {
-      if (generation.current === current) setInitializing(false)
+      if (active && generation.current === current) setUser(restored)
+    }).catch(() => { if (active && generation.current === current) setUser(null) }).finally(() => {
+      if (active && generation.current === current) setInitializing(false)
     })
-    return () => { generation.current++; setSessionExpiredHandler(null) }
+    return () => { active = false; setSessionExpiredHandler(null) }
   }, [queryClient])
 
   async function signIn(input: { email: string; password: string }) {

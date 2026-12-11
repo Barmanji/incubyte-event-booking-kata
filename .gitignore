@@ -11,3 +11,9 @@ coverage/
 
 playwright-report/
 test-results/
+
+# Local AI tool and skill metadata
+.agents/
+.claude/
+.grok/
+skills-lock.json

@@ -27,7 +27,6 @@ export const refresh: RequestHandler = async (request, response, next) => {
   try {
     const refreshToken = getCookie(request, "refreshToken");
     if (!refreshToken) {
-      response.clearCookie("refreshToken", cookieOptions(request));
       next(new AppError(401, "REFRESH_TOKEN_REQUIRED", "A refresh token is required."));
       return;
     }
@@ -36,9 +35,6 @@ export const refresh: RequestHandler = async (request, response, next) => {
     response.cookie("refreshToken", tokens.refreshToken, { ...cookieOptions(request), maxAge: tokens.refreshTokenMaxAge });
     response.status(200).json({ accessToken: tokens.accessToken });
   } catch (error) {
-    if (error instanceof AppError && error.statusCode === 401) {
-      response.clearCookie("refreshToken", cookieOptions(request));
-    }
     next(error);
   }
 };

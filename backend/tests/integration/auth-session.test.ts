@@ -68,6 +68,13 @@ describe("authentication session lifecycle", () => {
       ]);
       expect(refreshAttempts.map((response) => response.status).sort()).toEqual([200, 401]);
 
+      const rejectedRefresh = refreshAttempts.find((response) => response.status === 401)!;
+      expect(rejectedRefresh.headers["set-cookie"]).toBeUndefined();
+
+      const missingRefresh = await request(app).post("/api/v1/auth/refresh").set("Origin", frontendOrigin);
+      expect(missingRefresh.status).toBe(401);
+      expect(missingRefresh.headers["set-cookie"]).toBeUndefined();
+
       const refreshed = refreshAttempts.find((response) => response.status === 200)!;
       const newCookie = refreshCookie(refreshed.headers["set-cookie"] as string[] | undefined);
       const newToken = newCookie.slice("refreshToken=".length);

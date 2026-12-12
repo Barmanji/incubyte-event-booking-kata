@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { Dices } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,24 +14,53 @@ import { errorMessage } from '@/api/client'
 import type { Event, EventInput } from '@/api/types'
 import { formatDate, formatMoney, toLocalInput } from '@/lib/format'
 
+const eventCategories = ['concert', 'conference', 'sports', 'theatre'] as const
+const popularVenues = ['Riverside Amphitheatre', 'Civic Convention Centre', 'Central Sports Ground', 'Old Town Theatre']
+
+function nextLocalMinute() {
+  const date = new Date()
+  date.setSeconds(0, 0)
+  date.setMinutes(date.getMinutes() + 1)
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+}
+
+function eventDateTime(date: string, time: string) {
+  return new Date(`${date}T${time || nextLocalMinute()}:00`)
+}
+
 const eventSchema = z.object({
   eventCode: z.string().trim().min(1, 'Enter an event code'),
   name: z.string().trim().min(1, 'Enter a name'),
   venue: z.string().trim().min(1, 'Enter a venue'),
   category: z.string().trim().min(1, 'Enter a category'),
-  startsAt: z.string().min(1, 'Select a date and time'),
+  startsOn: z.string().min(1, 'Select an event date'),
+  startsTime: z.string().optional(),
   ticketPrice: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, 'Enter a non-negative price with up to two decimals'),
   availableSeats: z.coerce.number<number>().int().min(0).max(2_147_483_647).optional(),
+}).superRefine((values, context) => {
+  if (values.startsOn && eventDateTime(values.startsOn, values.startsTime ?? '').getTime() <= Date.now()) {
+    context.addIssue({ code: 'custom', path: ['startsOn'], message: 'Choose a future date and time' })
+  }
 })
 type FormFields = z.infer<typeof eventSchema>
 
 function EventForm({ event, close }: { event?: Event; close: () => void }) {
   const queryClient = useQueryClient()
   const [error, setError] = useState('')
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormFields>({ resolver: zodResolver(eventSchema), defaultValues: event ? { ...event, startsAt: toLocalInput(event.startsAt) } : { eventCode: '', name: '', venue: '', category: '', startsAt: '', ticketPrice: '0.00', availableSeats: 0 } })
+  const { register, handleSubmit, setValue, getValues, watch, formState: { errors, isSubmitting } } = useForm<FormFields>({ resolver: zodResolver(eventSchema), defaultValues: event ? { ...event, startsOn: toLocalInput(event.startsAt).slice(0, 10), startsTime: toLocalInput(event.startsAt).slice(11), ticketPrice: event.ticketPrice } : { eventCode: '', name: '', venue: '', category: '', startsOn: '', startsTime: '', ticketPrice: '0.00', availableSeats: 0 } })
+  const category = watch('category')
+  const isPresetCategory = eventCategories.includes(category as typeof eventCategories[number])
+  function generateEventCode() {
+    const name = getValues('name').trim()
+    const categoryValue = getValues('category').trim()
+    const basis = name || categoryValue || 'EVENT'
+    const prefix = basis.split(/[\s-]+/)[0].normalize('NFKD').replace(/[^a-zA-Z0-9]/g, '').slice(0, 5).toUpperCase() || 'EVENT'
+    const suffix = globalThis.crypto.randomUUID().replaceAll('-', '').slice(0, 5).toUpperCase()
+    setValue('eventCode', `${prefix}-${suffix}`, { shouldDirty: true, shouldValidate: true })
+  }
   async function submit(values: FormFields) {
     setError('')
-    const input: EventInput = { eventCode: values.eventCode, name: values.name, venue: values.venue, category: values.category, startsAt: new Date(values.startsAt).toISOString(), ticketPrice: values.ticketPrice }
+    const input: EventInput = { eventCode: values.eventCode, name: values.name, venue: values.venue, category: values.category, startsAt: eventDateTime(values.startsOn, values.startsTime ?? '').toISOString(), ticketPrice: values.ticketPrice }
     try {
       if (event) await updateEvent(event.id, input)
       else await createEvent({ ...input, availableSeats: values.availableSeats ?? 0 })
@@ -39,11 +69,13 @@ function EventForm({ event, close }: { event?: Event; close: () => void }) {
       close()
     } catch (cause) { setError(errorMessage(cause)) }
   }
-  const fields: { name: keyof FormFields; label: string; type?: string }[] = [
-    { name: 'eventCode', label: 'Event code' }, { name: 'name', label: 'Name' }, { name: 'venue', label: 'Venue' }, { name: 'category', label: 'Category' }, { name: 'startsAt', label: 'Date and time', type: 'datetime-local' }, { name: 'ticketPrice', label: 'Ticket price (INR)', type: 'text' },
-  ]
   return <form onSubmit={handleSubmit(submit)} className="grid gap-4" noValidate>
-    {fields.map(({ name, label, type }) => <div className="field" key={name}><Label htmlFor={name}>{label}</Label><Input id={name} type={type ?? 'text'} {...register(name)} aria-invalid={!!errors[name]} />{errors[name] && <p className="field-error">{errors[name]?.message}</p>}</div>)}
+    <div className="field"><Label htmlFor="eventCode">Event code</Label><div className="flex gap-2"><Input id="eventCode" {...register('eventCode')} aria-invalid={!!errors.eventCode} /><Button type="button" variant="outline" aria-label="Generate event code" onClick={generateEventCode}><Dices size={16} aria-hidden="true" /><span className="sr-only">Generate event code</span></Button></div>{errors.eventCode && <p className="field-error">{errors.eventCode.message}</p>}</div>
+    <div className="field"><Label htmlFor="name">Name</Label><Input id="name" {...register('name')} aria-invalid={!!errors.name} />{errors.name && <p className="field-error">{errors.name.message}</p>}</div>
+    <div className="field"><Label htmlFor="venue">Venue</Label><Input id="venue" {...register('venue')} aria-invalid={!!errors.venue} /><div className="flex flex-wrap gap-2" aria-label="Popular venues">{popularVenues.map((venue) => <Button key={venue} type="button" variant="outline" size="sm" className="h-8 rounded-full" onClick={() => setValue('venue', venue, { shouldDirty: true, shouldValidate: true })}>{venue}</Button>)}</div>{errors.venue && <p className="field-error">{errors.venue.message}</p>}</div>
+    <div className="field"><Label htmlFor="category">Category</Label><select id="category" className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={isPresetCategory ? category : 'custom'} onChange={(change) => setValue('category', change.target.value === 'custom' ? '' : change.target.value, { shouldDirty: true, shouldValidate: true })}><option value="" disabled>Select a category</option>{eventCategories.map((item) => <option key={item} value={item}>{item[0].toUpperCase() + item.slice(1)}</option>)}<option value="custom">Add a category…</option></select>{!isPresetCategory && <Input id="customCategory" aria-label="Custom category" className="mt-2" placeholder="Enter a category" {...register('category')} aria-invalid={!!errors.category} />}{errors.category && <p className="field-error">{errors.category.message}</p>}</div>
+    <div className="grid gap-4 sm:grid-cols-2"><div className="field"><Label htmlFor="startsOn">Event date</Label><Input id="startsOn" type="date" {...register('startsOn')} aria-invalid={!!errors.startsOn} />{errors.startsOn && <p className="field-error">{errors.startsOn.message}</p>}</div><div className="field"><Label htmlFor="startsTime">Event time</Label><Input id="startsTime" type="time" {...register('startsTime')} aria-invalid={!!errors.startsTime} /><p className="muted text-xs">Leave blank to use the current local time.</p></div></div>
+    <div className="field"><Label htmlFor="ticketPrice">Ticket price (INR)</Label><Input id="ticketPrice" type="text" {...register('ticketPrice')} aria-invalid={!!errors.ticketPrice} />{errors.ticketPrice && <p className="field-error">{errors.ticketPrice.message}</p>}</div>
     {!event && <div className="field"><Label htmlFor="availableSeats">Starting seats</Label><Input id="availableSeats" type="number" min="0" step="1" {...register('availableSeats')} aria-invalid={!!errors.availableSeats} />{errors.availableSeats && <p className="field-error">{errors.availableSeats.message}</p>}</div>}
     {error && <p role="alert" className="field-error">{error}</p>}
     <Button type="submit" disabled={isSubmitting} className="h-11">{isSubmitting ? 'Saving…' : event ? 'Save changes' : 'Create event'}</Button>

@@ -11,6 +11,8 @@ import { errorMessage } from '@/api/client'
 import { formatDate, formatMoney } from '@/lib/format'
 
 const emptyFilters: EventFilters = { name: '', venue: '', category: '', fromDate: '', toDate: '', minPrice: '', maxPrice: '' }
+const popularCategories = ['concert', 'conference', 'sports', 'theatre'] as const
+
 export function EventsPage() {
   const [draft, setDraft] = useState<EventFilters>(emptyFilters)
   const [filters, setFilters] = useState<EventFilters>(emptyFilters)
@@ -26,6 +28,11 @@ export function EventsPage() {
     setFilters(next)
   }
   function clear() { setDraft(emptyFilters); setFilters(emptyFilters) }
+  function chooseCategory(category: string) {
+    const nextCategory = filters.category?.toLowerCase() === category ? '' : category
+    setDraft((current) => ({ ...current, category: nextCategory }))
+    setFilters((current) => ({ ...current, category: nextCategory }))
+  }
   function field(name: keyof EventFilters, label: string, type = 'text', placeholder = '') {
     return <div className="field"><Label htmlFor={name}>{label}</Label><Input id={name} type={type} min={name === 'minPrice' || name === 'maxPrice' ? '0' : undefined} step={type === 'number' ? '.01' : undefined} placeholder={placeholder} value={draft[name] ?? ''} onChange={(e) => setDraft({ ...draft, [name]: e.target.value })} /></div>
   }
@@ -33,6 +40,16 @@ export function EventsPage() {
     <div className="max-w-3xl"><p className="eyebrow">What's on</p><h1 className="page-title mt-4">Good things are happening.</h1><p className="muted text-lg mt-5">Find your next concert, conference, match, or night at the theatre.</p></div>
     <form onSubmit={apply} className="surface mt-12 p-5 sm:p-7" aria-label="Search events">
       <div className="flex items-center gap-2 mb-5"><Search size={18} aria-hidden="true" /><h2 className="font-semibold">Find an event</h2></div>
+      <div className="mb-6">
+        <p className="mb-3 text-sm font-medium">Popular searches</p>
+        <div role="group" aria-label="Popular event categories" className="flex flex-wrap gap-2">
+          {popularCategories.map((category) => {
+            const selectedCategory = filters.category?.toLowerCase() === category
+            const label = category[0].toUpperCase() + category.slice(1)
+            return <Button key={category} type="button" variant={selectedCategory ? 'default' : 'outline'} aria-pressed={selectedCategory} className="h-10 rounded-full px-5" onClick={() => chooseCategory(category)}>{label}</Button>
+          })}
+        </div>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{field('name', 'Name', 'text', 'Search by name')}{field('venue', 'Venue', 'text', 'City or venue')}{field('category', 'Category', 'text', 'Concert, conference…')}{field('fromDate', 'From date', 'date')}{field('toDate', 'To date', 'date')}<div className="grid grid-cols-2 gap-3">{field('minPrice', 'Min price', 'number', '₹')}{field('maxPrice', 'Max price', 'number', '₹')}</div></div>
       <div className="flex gap-3 mt-6"><Button type="submit">Apply filters <ArrowRight size={16} aria-hidden="true" /></Button><Button type="button" variant="outline" onClick={clear}>Clear</Button></div>
     </form>
@@ -40,9 +57,9 @@ export function EventsPage() {
     {isLoading && <p role="status" className="page-state">Finding events…</p>}
     {isError && <div role="alert" className="surface p-6"><p>{errorMessage(error)}</p><Button className="mt-3" variant="outline" onClick={() => refetch()}>Try again</Button></div>}
     {!isLoading && !isError && events.length === 0 && <div className="surface p-12 text-center"><h3 className="text-xl font-semibold">No events found</h3><p className="muted mt-2">Try another search or come back soon.</p></div>}
-    <div className="grid gap-4">{events.map((event) => <article key={event.id} className="surface p-5 sm:p-7 grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] items-center">
-      <div className="min-w-0"><p className="eyebrow">{event.category} · {event.eventCode}</p><h3 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-2 break-words">{event.name}</h3><div className="flex flex-wrap gap-x-5 gap-y-2 mt-4 text-sm muted"><span className="inline-flex items-center gap-2"><CalendarDays size={16} aria-hidden="true" />{formatDate(event.startsAt)}</span><span className="inline-flex items-center gap-2"><MapPin size={16} aria-hidden="true" />{event.venue}</span></div></div>
-      <div className="sm:text-right flex sm:flex-col items-center sm:items-end justify-between gap-3"><div><p className="text-xs muted">From</p><p className="font-semibold text-xl tabular-nums">{formatMoney(event.ticketPrice)}</p><p className="text-xs muted">{event.availableSeats === 0 ? 'Sold out' : `${event.availableSeats} seats left`}</p></div><Button disabled={event.availableSeats === 0 || new Date(event.startsAt).getTime() <= now} onClick={() => setSelected(event)}>{event.availableSeats === 0 ? 'Sold out' : 'Book tickets'}</Button></div>
+    <div role="region" aria-label="Event results" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{events.map((event) => <article key={event.id} className="surface flex min-h-64 flex-col justify-between gap-6 p-5 sm:p-6">
+      <div className="min-w-0"><p className="eyebrow break-words">{event.category} · {event.eventCode}</p><h3 className="mt-2 break-words text-xl font-semibold tracking-tight sm:text-2xl">{event.name}</h3><div className="mt-4 grid gap-2 text-sm muted"><span className="inline-flex items-center gap-2"><CalendarDays size={16} aria-hidden="true" />{formatDate(event.startsAt)}</span><span className="inline-flex items-center gap-2"><MapPin size={16} aria-hidden="true" />{event.venue}</span></div></div>
+      <div className="flex items-end justify-between gap-3 border-t border-border pt-4"><div><p className="text-xs muted">From</p><p className="font-semibold text-xl tabular-nums">{formatMoney(event.ticketPrice)}</p><p className="text-xs muted">{event.availableSeats === 0 ? 'Sold out' : `${event.availableSeats} seats left`}</p></div><Button disabled={event.availableSeats === 0 || new Date(event.startsAt).getTime() <= now} onClick={() => setSelected(event)}>{event.availableSeats === 0 ? 'Sold out' : 'Book tickets'}</Button></div>
     </article>)}</div>
     {selected && <BookingDialog event={selected} open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null) }} />}
   </div>

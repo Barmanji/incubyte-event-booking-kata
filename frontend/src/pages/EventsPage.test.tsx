@@ -23,3 +23,26 @@ it('shows an empty result without inventing events', async () => {
   show()
   expect(await screen.findByText('No events found')).toBeInTheDocument()
 })
+
+it('lets users quickly filter upcoming events by popular category', async () => {
+  show()
+
+  const conference = screen.getByRole('button', { name: 'Conference' })
+  fireEvent.click(conference)
+
+  await waitFor(() => expect(listEvents).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'conference' })))
+  expect(conference).toHaveAttribute('aria-pressed', 'true')
+})
+
+it('lays event cards out in a responsive multi-column results grid', async () => {
+  listEvents.mockResolvedValue([
+    { id: 'event-1', eventCode: 'CONCERT-1', name: 'Summer Concert', venue: 'Park', category: 'concert', startsAt: '2030-06-01T18:00:00.000Z', ticketPrice: '20.00', availableSeats: 12 },
+    { id: 'event-2', eventCode: 'PLAY-1', name: 'Opening Night', venue: 'Theatre', category: 'theatre', startsAt: '2030-06-02T18:00:00.000Z', ticketPrice: '15.00', availableSeats: 20 },
+  ])
+  show()
+
+  expect(await screen.findByRole('heading', { name: 'Summer Concert' })).toBeInTheDocument()
+  const results = await screen.findByRole('region', { name: 'Event results' })
+  expect(results).toHaveClass('grid-cols-1', 'sm:grid-cols-2', 'xl:grid-cols-3')
+  expect(screen.getByRole('heading', { name: 'Opening Night' })).toBeInTheDocument()
+})

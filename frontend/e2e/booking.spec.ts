@@ -2,16 +2,27 @@ import { expect, test } from '@playwright/test'
 
 const user = { id: 'user-1', name: 'Example User', email: 'user@example.com', role: 'USER', createdAt: '', updatedAt: '' }
 const event = { id: 'event-1', eventCode: 'TECH-2030', name: 'Technology Conference', venue: 'New Delhi', category: 'conference', startsAt: '2030-03-15T10:00:00.000Z', ticketPrice: '499.99', availableSeats: 3, createdAt: '', updatedAt: '' }
+const events = [event,
+  { id: 'event-2', eventCode: 'MUSIC-2030', name: 'Summer in the Park', venue: 'City Gardens', category: 'concert', startsAt: '2030-04-20T18:00:00.000Z', ticketPrice: '799.00', availableSeats: 120, createdAt: '', updatedAt: '' },
+  { id: 'event-3', eventCode: 'STAGE-2030', name: 'Opening Night', venue: 'Old Town Theatre', category: 'theatre', startsAt: '2030-05-02T19:00:00.000Z', ticketPrice: '550.00', availableSeats: 0, createdAt: '', updatedAt: '' },
+]
 
 test('login, find an event, book, and cancel with the frontend API contract', async ({ page }) => {
   let booking: Record<string, unknown> | null = null
+  let eventSearchCategory: string | null = null
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request()
     const path = new URL(request.url()).pathname
     const respond = (status: number, body: unknown) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
     if (path === '/api/v1/auth/refresh') return respond(401, { error: { code: 'UNAUTHENTICATED', message: 'No session' } })
     if (path === '/api/v1/auth/login') return respond(200, { accessToken: 'test-access-token', user })
-    if (path === '/api/v1/events' || path === '/api/v1/events/search') return respond(200, { events: [event] })
+    if (path === '/api/v1/events/search') {
+      const search = new URL(request.url()).searchParams
+      eventSearchCategory = search.get('category')
+      const matches = eventSearchCategory ? events.filter((item) => item.category === eventSearchCategory) : events
+      return respond(200, { events: matches })
+    }
+    if (path === '/api/v1/events') return respond(200, { events })
     if (path === '/api/v1/events/event-1/book') {
       const tickets = (request.postDataJSON() as { tickets: number }).tickets
       event.availableSeats -= tickets
@@ -30,20 +41,27 @@ test('login, find an event, book, and cancel with the frontend API contract', as
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
   if (process.env.CAPTURE_DOCS) await page.screenshot({ path: '../docs/images/frontend-login.png', fullPage: true, animations: 'disabled' })
   await page.getByLabel('Email').fill('user@example.com')
-  await page.getByLabel('Password').fill('example-password')
+  await page.getByLabel('Password', { exact: true }).fill('example-password')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('heading', { name: 'Good things are happening.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Technology Conference' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Summer in the Park' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Opening Night' })).toBeVisible()
   if (process.env.CAPTURE_DOCS) {
     await page.screenshot({ path: '../docs/images/frontend-events.png', fullPage: true, animations: 'disabled' })
     await page.setViewportSize({ width: 375, height: 812 })
     await page.screenshot({ path: '../docs/images/frontend-mobile.png', fullPage: true, animations: 'disabled' })
     await page.setViewportSize({ width: 1280, height: 720 })
   }
-  for (const width of [375, 768, 1024, 1440]) {
+  for (const [width, expectedColumns] of [[375, 1], [768, 2], [1024, 2], [1440, 3]]) {
     await page.setViewportSize({ width, height: 812 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    const columns = await page.getByRole('region', { name: 'Event results' }).evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(' ').length)
+    expect(columns).toBe(expectedColumns)
   }
   await page.setViewportSize({ width: 1280, height: 720 })
+  await page.getByRole('button', { name: 'Conference' }).click()
+  await expect.poll(() => eventSearchCategory).toBe('conference')
   await page.getByLabel('Name').fill('Technology')
   await page.getByRole('button', { name: 'Apply filters' }).click()
   await expect(page.getByText('Technology Conference')).toBeVisible()

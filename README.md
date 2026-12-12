@@ -80,7 +80,7 @@ The interface uses a simple event-list-to-booking flow. Customers can register, 
 
 | Explore events | Book tickets |
 | --- | --- |
-| ![Desktop event discovery with search filters and one event](docs/images/frontend-events.png) | ![Booking dialog with exact total preview](docs/images/frontend-booking.png) |
+| ![Desktop event discovery with popular category filters and event cards in a responsive grid](docs/images/frontend-events.png) | ![Booking dialog with exact total preview](docs/images/frontend-booking.png) |
 
 | Sign in | Booking history |
 | --- | --- |

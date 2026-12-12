@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Ticket } from 'lucide-react'
+import { Eye, EyeOff, Ticket } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -27,6 +27,7 @@ function AuthPageContent({ mode }: { mode: 'login' | 'register' }) {
   const navigate = useNavigate()
   const [serverError, setServerError] = useState('')
   const [registered, setRegistered] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   const { register: field, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<Fields>({ resolver: zodResolver(schema), defaultValues: { name: '', email: '', password: '' } })
   if (user) return <Navigate to="/events" replace />
   async function submit(values: Fields) {
@@ -55,7 +56,7 @@ function AuthPageContent({ mode }: { mode: 'login' | 'register' }) {
         {registered ? <div role="status" className="surface p-6"><h3 className="text-lg font-semibold">Account created</h3><p className="muted mt-2">Sign in with your new details to continue.</p><Link to="/login" className="text-primary underline mt-4 inline-block">Go to sign in</Link></div> : <form onSubmit={handleSubmit(submit)} className="form-grid" noValidate>
           {mode === 'register' && <div className="field"><Label htmlFor="name">Name</Label><Input id="name" autoComplete="name" {...field('name')} aria-invalid={!!errors.name} />{errors.name && <p className="field-error">{errors.name.message}</p>}</div>}
           <div className="field"><Label htmlFor="email">Email</Label><Input id="email" type="email" autoComplete="email" {...field('email')} aria-invalid={!!errors.email} />{errors.email && <p className="field-error">{errors.email.message}</p>}</div>
-          <div className="field"><Label htmlFor="password">Password</Label><Input id="password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} {...field('password')} aria-invalid={!!errors.password} />{errors.password && <p className="field-error">{errors.password.message}</p>}</div>
+          <div className="field"><Label htmlFor="password">Password</Label><div className="relative"><Input id="password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} className="pr-11" {...field('password')} aria-invalid={!!errors.password} /><button type="button" className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword((visible) => !visible)}><span className="sr-only">{showPassword ? 'Hide password' : 'Show password'}</span>{showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}</button></div>{errors.password && <p className="field-error">{errors.password.message}</p>}</div>
           {serverError && <p role="alert" className="field-error">{serverError}</p>}
           <Button type="submit" disabled={isSubmitting} className="h-12 w-full mt-2">{isSubmitting ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</Button>
         </form>}

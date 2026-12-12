@@ -18,6 +18,17 @@ it('lets an existing account submit its password without imposing registration r
   await waitFor(() => expect(signIn).toHaveBeenCalledWith({ email: 'user@example.com', password: 'short' }))
 })
 
+it('lets the user reveal and hide the password with an accessible control', () => {
+  render(<MemoryRouter><AuthPage mode="login" /></MemoryRouter>)
+  const password = screen.getByLabelText('Password')
+
+  expect(password).toHaveAttribute('type', 'password')
+  fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
+  expect(password).toHaveAttribute('type', 'text')
+  fireEvent.click(screen.getByRole('button', { name: 'Hide password' }))
+  expect(password).toHaveAttribute('type', 'password')
+})
+
 it('shows the login form after registration succeeds and the user follows the sign-in link', async () => {
   render(<MemoryRouter initialEntries={['/register']}><Routes>
     <Route path="/register" element={<AuthPage mode="register" />} />

@@ -7,6 +7,6 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   test: {
     include: ['src/**/*.{test,spec}.{ts,tsx}'], environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], clearMocks: true,
-    coverage: { include: ['src/App.tsx', 'src/api/**', 'src/context/**', 'src/layouts/**', 'src/lib/format.ts', 'src/pages/**', 'src/components/events/**'], exclude: ['src/**/*.test.{ts,tsx}', 'src/components/liquid-glass/**'] },
+    coverage: { reportsDirectory: '.coverage', include: ['src/App.tsx', 'src/api/**', 'src/context/**', 'src/layouts/**', 'src/lib/format.ts', 'src/pages/**', 'src/components/events/**'], exclude: ['src/**/*.test.{ts,tsx}', 'src/components/liquid-glass/**'] },
   },
 })

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarDays, MapPin, Search, ArrowRight } from 'lucide-react'
+import { CalendarDays, MapPin, Search, ArrowRight, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -17,6 +17,7 @@ export function EventsPage() {
   const [draft, setDraft] = useState<EventFilters>(emptyFilters)
   const [filters, setFilters] = useState<EventFilters>(emptyFilters)
   const [selected, setSelected] = useState<Event | null>(null)
+  const [showPopularSearches, setShowPopularSearches] = useState(true)
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 60_000); return () => window.clearInterval(timer) }, [])
   const { data: events = [], isLoading, isError, error, refetch } = useQuery({ queryKey: ['events', filters], queryFn: () => listEvents(filters) })
@@ -40,19 +41,19 @@ export function EventsPage() {
     <div className="max-w-3xl"><p className="eyebrow">What's on</p><h1 className="page-title mt-4">Good things are happening.</h1><p className="muted text-lg mt-5">Find your next concert, conference, match, or night at the theatre.</p></div>
     <form onSubmit={apply} className="surface mt-12 p-5 sm:p-7" aria-label="Search events">
       <div className="flex items-center gap-2 mb-5"><Search size={18} aria-hidden="true" /><h2 className="font-semibold">Find an event</h2></div>
-      <div className="mb-6">
-        <p className="mb-3 text-sm font-medium">Popular searches</p>
-        <div role="group" aria-label="Popular event categories" className="flex flex-wrap gap-2">
-          {popularCategories.map((category) => {
-            const selectedCategory = filters.category?.toLowerCase() === category
-            const label = category[0].toUpperCase() + category.slice(1)
-            return <Button key={category} type="button" variant={selectedCategory ? 'default' : 'outline'} aria-pressed={selectedCategory} className="h-10 rounded-full px-5" onClick={() => chooseCategory(category)}>{label}</Button>
-          })}
-        </div>
-      </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{field('name', 'Name', 'text', 'Search by name')}{field('venue', 'Venue', 'text', 'City or venue')}{field('category', 'Category', 'text', 'Concert, conference…')}{field('fromDate', 'From date', 'date')}{field('toDate', 'To date', 'date')}<div className="grid grid-cols-2 gap-3">{field('minPrice', 'Min price', 'number', '₹')}{field('maxPrice', 'Max price', 'number', '₹')}</div></div>
       <div className="flex gap-3 mt-6"><Button type="submit">Apply filters <ArrowRight size={16} aria-hidden="true" /></Button><Button type="button" variant="outline" onClick={clear}>Clear</Button></div>
     </form>
+    {showPopularSearches && <section aria-label="Popular searches" className="mt-5 flex items-center justify-between gap-4">
+      <div role="group" aria-label="Popular event categories" className="flex flex-wrap gap-2">
+        {popularCategories.map((category) => {
+          const selectedCategory = filters.category?.toLowerCase() === category
+          const label = category[0].toUpperCase() + category.slice(1)
+          return <Button key={category} type="button" variant={selectedCategory ? 'default' : 'outline'} aria-pressed={selectedCategory} className="h-10 rounded-full px-5" onClick={() => chooseCategory(category)}>{label}</Button>
+        })}
+      </div>
+      <Button type="button" variant="ghost" size="icon" aria-label="Dismiss popular searches" className="shrink-0" onClick={() => setShowPopularSearches(false)}><X size={18} aria-hidden="true" /></Button>
+    </section>}
     <div className="flex items-baseline justify-between mt-14 mb-5"><h2 className="text-2xl font-semibold tracking-tight">Upcoming events</h2><span className="text-sm muted">{!isLoading && !isError ? `${events.length} found` : ''}</span></div>
     {isLoading && <p role="status" className="page-state">Finding events…</p>}
     {isError && <div role="alert" className="surface p-6"><p>{errorMessage(error)}</p><Button className="mt-3" variant="outline" onClick={() => refetch()}>Try again</Button></div>}

@@ -41,9 +41,15 @@ export const refresh: RequestHandler = async (request, response, next) => {
 
 export const logout: RequestHandler = async (request, response, next) => {
   try {
-    await logoutUser(getCookie(request, "refreshToken"));
+    const authorization = request.get("authorization");
+    const accessToken = authorization?.match(/^Bearer\s+([^\s]+)$/i)?.[1];
+    await logoutUser(getCookie(request, "refreshToken"), accessToken);
     response.clearCookie("refreshToken", cookieOptions(request));
-    response.status(204).end();
+    // Access tokens are revoked server-side because clients send them in Authorization headers.
+    response.status(200).json({
+      success: true,
+      message: "Logout successful",
+    });
   } catch (error) {
     next(error);
   }

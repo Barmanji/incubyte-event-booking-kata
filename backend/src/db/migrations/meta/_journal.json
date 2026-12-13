@@ -22,6 +22,13 @@
       "when": 1796980126596,
       "tag": "0002_bumpy_beyonder",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797156599785,
+      "tag": "0003_cooing_sugar_man",
+      "breakpoints": true
     }
   ]
 }

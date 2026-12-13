@@ -66,7 +66,7 @@ export const loginPath = {
   post: {
     tags: ["Authentication"],
     summary: "Log in with email and password",
-    description: "Returns a short-lived access token and sets the refresh token in an HttpOnly cookie. A new login replaces the previous refresh token for this user.",
+    description: "Returns a short-lived access token and sets the refresh token in an HttpOnly cookie. To use protected operations in Swagger, copy accessToken from the response, select Authorize, and enter the token. Swagger does not authorize requests automatically after login. A new login replaces the previous refresh token for this user.",
     requestBody: {
       required: true,
       content: {
@@ -145,10 +145,12 @@ export const refreshPath = {
 export const logoutPath = {
   post: {
     tags: ["Authentication"],
-    summary: "Revoke the matching refresh token and clear its cookie",
+    summary: "Revoke this session and clear its refresh cookie",
+    description: "A valid matching refresh cookie revokes the session. If the refresh cookie is missing, a valid Bearer access token can revoke its own session. Successful logout invalidates access tokens issued before logout. An outdated refresh token cannot revoke a newer login.",
+    security: [{}, { bearerAuth: [] }],
     requestBody: { required: false, ...refreshCookieRequest },
     responses: {
-      "204": { description: "Cookie cleared. Repeating logout is safe." },
+      "200": { description: "Logout completed and refresh cookie cleared. Repeating logout is safe." },
       "403": { description: "The Origin header is missing or not trusted." },
       "429": { description: "Authentication request limit exceeded. Retry after the rate limit window." },
     },
@@ -159,6 +161,7 @@ export const currentUserPath = {
   get: {
     tags: ["Authentication"],
     summary: "Return the authenticated user's public profile",
+    description: "Requires an access token. In Swagger, use Authorize and paste the accessToken from the login or refresh response. The HttpOnly refresh cookie alone does not authenticate this endpoint.",
     security: [{ bearerAuth: [] }],
     responses: {
       "200": {

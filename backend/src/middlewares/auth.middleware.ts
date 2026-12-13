@@ -15,13 +15,13 @@ export const authenticate: RequestHandler = async (request, _response, next) => 
   }
 
   try {
-    const { sub: userId } = verifyAccessToken(match[1]!);
-    const [user] = await db.select({ id: users.id, role: users.role })
+    const { sub: userId, tokenVersion } = verifyAccessToken(match[1]!);
+    const [user] = await db.select({ id: users.id, role: users.role, tokenVersion: users.tokenVersion })
       .from(users)
       .where(eq(users.id, userId))
       .limit(1);
 
-    if (!user) {
+    if (!user || tokenVersion !== user.tokenVersion) {
       throw new AppError(401, "UNAUTHENTICATED", "A valid access token is required.");
     }
 

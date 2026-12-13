@@ -34,15 +34,39 @@ it('lets users quickly filter upcoming events by popular category', async () => 
   expect(conference).toHaveAttribute('aria-pressed', 'true')
 })
 
-it('shows popular searches below the search form and dismisses them together', async () => {
+it('keeps quick searches visible and clears only the selected quick search', async () => {
   show()
   const popular = screen.getByRole('group', { name: 'Popular event categories' })
   const searchForm = screen.getByRole('form', { name: 'Search events' })
   expect(searchForm).not.toContainElement(popular)
   expect(popular).toBeInTheDocument()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Dismiss popular searches' }))
-  expect(screen.queryByRole('group', { name: 'Popular event categories' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Conference' }))
+  await waitFor(() => expect(listEvents).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'conference' })))
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear quick search' }))
+  expect(screen.getByRole('group', { name: 'Popular event categories' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Conference' })).toHaveAttribute('aria-pressed', 'false')
+  await waitFor(() => expect(listEvents).toHaveBeenLastCalledWith(expect.objectContaining({ category: '' })))
+})
+
+it('hides sold-out events by default and shows them when the toggle is enabled', async () => {
+  listEvents.mockResolvedValue([
+    { id: 'event-1', eventCode: 'LIVE-1', name: 'Open Seats', venue: 'Mumbai', category: 'concert', startsAt: '2030-06-01T18:00:00.000Z', ticketPrice: '20.00', availableSeats: 12 },
+    { id: 'event-2', eventCode: 'SOLD-1', name: 'Sold Out Show', venue: 'Delhi', category: 'concert', startsAt: '2030-06-02T18:00:00.000Z', ticketPrice: '15.00', availableSeats: 0 },
+  ])
+  show()
+
+  expect(await screen.findByRole('heading', { name: 'Open Seats' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Sold Out Show' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Show sold-out events' }))
+  expect(await screen.findByRole('heading', { name: 'Sold Out Show' })).toBeInTheDocument()
+})
+
+it('keeps event search as the compact page focus', async () => {
+  show()
+  expect(screen.getByRole('heading', { name: 'Find your next event' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Good things are happening.' })).not.toBeInTheDocument()
 })
 
 it('lays event cards out in a responsive multi-column results grid', async () => {

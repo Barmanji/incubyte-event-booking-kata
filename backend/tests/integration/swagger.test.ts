@@ -14,7 +14,10 @@ describe("API documentation", () => {
     expect(response.body.paths["/api/v1/auth/login"].post).toBeDefined();
     expect(response.body.paths["/api/v1/auth/refresh"].post).toBeDefined();
     expect(response.body.paths["/api/v1/auth/logout"].post).toBeDefined();
+    expect(response.body.paths["/api/v1/auth/logout"].post.responses["200"]).toBeDefined();
+    expect(response.body.paths["/api/v1/auth/logout"].post.security).toEqual([{}, { bearerAuth: [] }]);
     expect(response.body.paths["/api/v1/auth/me"].get.security).toEqual([{ bearerAuth: [] }]);
+    expect(response.body.paths["/api/v1/auth/me"].get.description).toContain("Authorize");
     expect(response.body.paths["/api/v1/events"].get.security).toEqual([{ bearerAuth: [] }]);
     expect(response.body.paths["/api/v1/events"].post.security).toEqual([{ bearerAuth: [] }]);
     expect(response.body.paths["/api/v1/events/{id}/book"].post.security).toEqual([{ bearerAuth: [] }]);

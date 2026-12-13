@@ -19,5 +19,9 @@ test-results/
 .grok/
 skills-lock.json
 
+# Local load-test credentials, tokens, reports, and generated runtime data
+backend/tests/load-tests/.runtime/
+backend/tests/load-tests/reports/
+
 # Local project history and debugging notes
 PROJECT_HISTORY.md

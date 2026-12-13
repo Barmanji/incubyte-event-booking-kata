@@ -88,20 +88,38 @@ describe("authentication session lifecycle", () => {
       expect(storedBeforeStaleLogout.rows[0]?.refresh_token_hash).toBe(hashRefreshToken(newToken));
 
       const staleLogout = await request(app).post("/api/v1/auth/logout").set("Origin", frontendOrigin).set("Cookie", oldCookie);
-      expect(staleLogout.status).toBe(204);
+      expect(staleLogout.status).toBe(200);
       const afterStaleLogout = await pool.query<{ refresh_token_hash: string | null }>(
         "SELECT refresh_token_hash FROM users WHERE id = $1",
         [userId],
       );
       expect(afterStaleLogout.rows[0]?.refresh_token_hash).toBe(hashRefreshToken(newToken));
+      const stillAuthenticated = await request(app).get("/api/v1/auth/me")
+        .set("Authorization", `Bearer ${refreshed.body.accessToken}`);
+      expect(stillAuthenticated.status).toBe(200);
 
       const logout = await request(app).post("/api/v1/auth/logout").set("Origin", frontendOrigin).set("Cookie", newCookie);
-      expect(logout.status).toBe(204);
+      expect(logout.status).toBe(200);
       const afterLogout = await pool.query<{ refresh_token_hash: string | null }>(
         "SELECT refresh_token_hash FROM users WHERE id = $1",
         [userId],
       );
       expect(afterLogout.rows[0]?.refresh_token_hash).toBeNull();
+      const rejectedAfterLogout = await request(app).get("/api/v1/auth/me")
+        .set("Authorization", `Bearer ${refreshed.body.accessToken}`);
+      expect(rejectedAfterLogout.status).toBe(401);
+
+      const secondLogin = await request(app).post("/api/v1/auth/login")
+        .set("Origin", frontendOrigin)
+        .send({ email, password });
+      expect(secondLogin.status).toBe(200);
+      const bearerOnlyLogout = await request(app).post("/api/v1/auth/logout")
+        .set("Origin", frontendOrigin)
+        .set("Authorization", `Bearer ${secondLogin.body.accessToken}`);
+      expect(bearerOnlyLogout.status).toBe(200);
+      const rejectedBearerAfterLogout = await request(app).get("/api/v1/auth/me")
+        .set("Authorization", `Bearer ${secondLogin.body.accessToken}`);
+      expect(rejectedBearerAfterLogout.status).toBe(401);
     } finally {
       if (userId) await pool.query("DELETE FROM users WHERE id = $1", [userId]);
     }

@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   pgEnum,
   pgTable,
+  integer,
   timestamp,
   text,
   uniqueIndex,
@@ -19,6 +20,7 @@ export const users = pgTable(
     email: varchar("email", { length: 320 }).notNull(),
     passwordHash: text("password_hash").notNull(),
     refreshTokenHash: text("refresh_token_hash"),
+    tokenVersion: integer("token_version").default(0).notNull(),
     role: userRoleEnum("role").default("USER").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),

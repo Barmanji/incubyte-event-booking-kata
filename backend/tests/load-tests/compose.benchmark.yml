@@ -1,0 +1,62 @@
+services:
+  postgres:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_DB: ${BENCH_DB_NAME:?use the load-test runner}
+      POSTGRES_USER: ${BENCH_DB_USER:?use the load-test runner}
+      POSTGRES_PASSWORD: ${BENCH_DB_PASSWORD:?use the load-test runner}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - benchmark_postgres_data:/var/lib/postgresql/data
+    cpus: 1.0
+    mem_limit: 1g
+    memswap_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    networks:
+      benchmark:
+        aliases: [postgres]
+
+  backend:
+    build:
+      context: ../../..
+      dockerfile: backend/Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: 8000
+      DATABASE_URL: postgresql://${BENCH_DB_USER}:${BENCH_DB_PASSWORD}@postgres:5432/${BENCH_DB_NAME}
+      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:?use the load-test runner}
+      ACCESS_TOKEN_EXPIRY: 2h
+      REFRESH_TOKEN_SECRET: ${REFRESH_TOKEN_SECRET:?use the load-test runner}
+      REFRESH_TOKEN_EXPIRY: 7d
+      FRONTEND_ORIGIN: http://localhost:5173
+      BCRYPT_SALT_ROUNDS: 10
+    ports:
+      - "127.0.0.1:18000:8000"
+    cpus: 1.0
+    mem_limit: 1g
+    memswap_limit: 1g
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/api/v1/healthcheck').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    networks:
+      - benchmark
+
+volumes:
+  benchmark_postgres_data:
+
+networks:
+  benchmark:
+    name: event-booking-benchmark-net
+    driver: bridge

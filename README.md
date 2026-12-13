@@ -1,6 +1,6 @@
 # Incubyte Event Ticket Booking System
 
-An event booking should be boring in the best way: seats are actually reserved, the paid price is remembered, and a cancellation cannot put the same seats back twice. This repository is my Incubyte Software Craftsperson Apprentice kata.
+An event booking system made from scratch with Express, NodeJs backend and React frontend, Admins can add events and Users can register/book themselves into them, they can buy one or more tickets.
 
 **Current state:** The PostgreSQL-backed API and React application are implemented. Backend integration tests exercise the database. Browser tests cover both intercepted API responses and a real registration, session restoration, booking, cancellation, and logout flow against an isolated PostgreSQL test database.
 
@@ -11,7 +11,7 @@ An event booking should be boring in the best way: seats are actually reserved, 
 | Verified results | [Backend test report](backend/reports/test-report.md) · [Frontend test report](frontend/reports/test-report.md) |
 | Package guides | [Backend](backend/README.md) · [Frontend](frontend/README.md) |
 
-## How the system fits together
+## Architectural boundaries
 
 ![Diagram of an API request moving through Express, middleware, controllers, services, and PostgreSQL.](docs/images/system-map.svg)
 
@@ -20,19 +20,7 @@ An event booking should be boring in the best way: seats are actually reserved, 
 - **Data boundary:** Drizzle queries PostgreSQL. Migrations and database constraints reinforce the service rules.
 - **Client boundary:** React Router controls access to pages, TanStack Query holds server state, and an Axios client sends `/api/v1` requests. Access tokens stay in memory; the browser holds the refresh cookie.
 
-### From screen to database
-
-```mermaid
-flowchart LR
-  UI[React pages and forms] --> Query[TanStack Query]
-  Query --> Client[Axios client]
-  Client --> API[Express /api/v1]
-  API --> Service[Business services]
-  Service --> DB[(PostgreSQL)]
-  Client -. refresh cookie .-> API
-```
-
-### Three tables, one price snapshot
+### DB Diagram
 
 ```mermaid
 erDiagram
@@ -80,7 +68,7 @@ erDiagram
 - Event codes are normalized to uppercase and protected by a case-insensitive unique index.
 - `numeric` money values remain decimal strings in the API, for example `"39.90"`.
 
-## The two critical flows
+## Atomic booking showcase
 
 ![Diagram of atomic ticket booking and cancellation, including rollback and seat restoration.](docs/images/booking-flows.svg)
 
@@ -89,7 +77,7 @@ erDiagram
 - **Fail safely:** A failed insert or cancellation rolls back the inventory change. Concurrent requests cannot oversell or restore seats twice.
 - **Keep history:** Events with any booking history cannot be deleted; the API returns `409 EVENT_HAS_BOOKINGS`.
 
-## The application
+## The application (Some screenshots)
 
 The interface uses a simple event-list-to-booking flow. Customers can register, sign in, filter upcoming events, book tickets, review history, and cancel eligible bookings. Administrators can create and edit upcoming events, add seats, and delete events without booking history. The admin screen only shows upcoming events because the backend has no all-events management route.
 
@@ -109,11 +97,19 @@ The interface uses a simple event-list-to-booking flow. Customers can register, 
   </tr>
 </table>
 
-The [375px mobile view](docs/images/frontend-mobile.png) uses the same event flow. All desktop screenshots use the same 1960×1080 viewport. Customer screenshots use fixture events based on the India-focused demo seed, and the admin screenshot uses an India-themed event fixture. These are current UI captures, not a live deployment.
 
-![Administrator event table with inventory actions](docs/images/frontend-admin.png)
+<table>
+  <tr>
+    <th>Admin Page</th>
+  </tr>
+  <tr>
+    <td>
+      <img src="docs/images/frontend-admin.png" alt="Booking history with a cancelled demo booking and preserved total" width="100%">
+    </td>
+  </tr>
+</table>
 
-### Load Test
+## Load Test
 
 Completed locally with k6 against the Dockerized backend and PostgreSQL, each capped at 1 CPU and 1 GiB RAM. The mixed workload used 100 VUs for two minutes on an Arch Linux host.
 
@@ -127,26 +123,6 @@ The benchmark also verified inventory consistency. A separate 1,000-VU attempt w
 
 *Live Grafana capture from run `20261213T112415Z-5037b7cc`. The request count is the value at capture time, not the completed-run total above.*
 
-## API tools
-
-<table>
-  <tr><th width="50%">Swagger</th><th width="50%">Postman</th></tr>
-  <tr>
-    <td width="50%"><img src="docs/images/swagger.png" alt="Swagger UI login response with access token" width="100%"></td>
-    <td width="50%"><img src="docs/images/postman.png" alt="Postman API request and response" width="100%"></td>
-  </tr>
-</table>
-
-- **Swagger:** Log in, copy `accessToken`, click **Authorize**, and paste it to call protected routes such as `/api/v1/auth/me`.
-- **Postman:** Import the [collection](postman/Incubyte-Event-Booking-v1.postman_collection.json). Login saves the token for protected requests. To add this to your own collection, use the Login request's post-response script:
-
-  ```javascript
-  if (pm.response.code === 200) {
-    pm.collectionVariables.set("accessToken", pm.response.json().accessToken);
-  }
-  ```
-
-Use your own local credentials and keep them private.
 
 ## Run it locally
 
@@ -155,8 +131,6 @@ Use your own local credentials and keep them private.
 ```bash
 git clone https://github.com/Barmanji/incubyte-event-booking-kata.git
 cd incubyte-event-booking-kata
-corepack enable
-corepack prepare pnpm@12.28.0 --activate
 pnpm install
 ```
 
@@ -172,7 +146,7 @@ TEST_DATABASE_URL=postgresql://postgres:postgres123@localhost:5432/event_booking
 FRONTEND_ORIGIN=http://localhost:5173
 ```
 
-Set `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET` to different random values, each at least 32 characters. You can generate them with `openssl rand -base64 36`. Keep `backend/.env` private and never commit it.
+Set `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET` to different random values, each at least 32 characters. You can generate them with `openssl rand -base64 36` (Twice). Keep `backend/.env` private and never commit it.
 
 ### 3. Start PostgreSQL and prepare databases
 
@@ -229,7 +203,29 @@ Open `http://localhost:5173`. Vite proxies API calls to `http://localhost:8000`.
 
 Protected routes use `Authorization: Bearer <access-token>`. The API returns errors as `{ "error": { "code": "...", "message": "..." } }`, with `details` when validation provides them. Search combines name, venue, category, date, and price filters. Upcoming lists include sold-out events and exclude started events.
 
-## How quality is checked
+### API tools
+
+<table>
+  <tr><th width="50%">Swagger</th><th width="50%">Postman</th></tr>
+  <tr>
+    <td width="50%"><img src="docs/images/swagger.png" alt="Swagger UI login response with access token" width="100%"></td>
+    <td width="50%"><img src="docs/images/postman.png" alt="Postman API request and response" width="100%"></td>
+  </tr>
+</table>
+
+- **Swagger:** Log in, copy `accessToken`, click **Authorize**, and paste it to call protected routes such as `/api/v1/auth/me`.
+- **Postman:** Import the [collection](postman/Incubyte-Event-Booking-v1.postman_collection.json). Login saves the token for protected requests. To add this to your own collection, use the Login request's post-response script:
+
+  ```javascript
+  if (pm.response.code === 200) {
+    pm.collectionVariables.set("accessToken", pm.response.json().accessToken);
+  }
+  ```
+
+Use your own local credentials and keep them private.
+
+
+## Quality Parameters and Scripts
 
 ![Diagram of the red, green, refactor, and PostgreSQL verification workflow.](docs/images/verification-loop.svg)
 
@@ -263,4 +259,5 @@ The [recorded backend run](backend/reports/test-report.md) passed **64 tests in 
 - **Verification:** AI-assisted backend changes were checked with PostgreSQL integration tests, TypeScript, and transaction review. For the frontend I ran Vitest, coverage, lint, the production build, mocked browser flows, and one real browser flow against the isolated test database. Tests and live use exposed a non-submitting button, an overstrict login schema, stale registration state after navigation, and blank search parameters; these were corrected and rerun.
 - **Effect on my workflow:** AI sped up exploration and drafting, but also required closer review of form behavior, package compatibility, and generated UI states. I approved the event policies, chose the INR display convention, and kept the backend authoritative for inventory and prices. The test reports and commit history show what was actually checked.
 
-AI-assisted commits carry the required `Co-authored-by: Codex <AI@users.noreply.github.com>` trailer. Complete, original AI conversation exports or public share links still need to be added to `prompts/` before submission. They must not be reconstructed or summarized from this README.
+AI-assisted commits include the required `Co-authored-by: Codex <AI@users.noreply.github.com>` trailer.
+Original AI conversation exports and public share links are available in the [`prompts/`](./prompts/) directory to ensure transparency and traceability throughout the development process.

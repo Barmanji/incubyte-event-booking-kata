@@ -108,6 +108,9 @@ The interface uses a simple event-list-to-booking flow. Customers can register, 
     </td>
   </tr>
 </table>
+> **Live Demo:** Hosted on AWS EC2, with Nginx serving the frontend and reverse-proxying API requests. *(https://eventline.barmanji.com)*
+
+
 
 ## Load Test
 

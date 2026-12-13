@@ -15,7 +15,7 @@ if (new URL(testDatabaseUrl).pathname === new URL(applicationDatabaseUrl).pathna
 }
 
 const { pool } = createDatabase(testDatabaseUrl);
-const demoCodes = ["DEMO-CONCERT-001", "DEMO-CONFERENCE-001", "DEMO-SPORTS-001", "DEMO-THEATRE-001"];
+const demoCodes = Array.from({ length: 54 }, (_, index) => `DEMO-IN-${String(index + 1).padStart(3, "0")}`);
 
 beforeEach(async () => {
   await pool.query("DELETE FROM events WHERE event_code = ANY($1::varchar[])", [demoCodes]);
@@ -27,17 +27,19 @@ afterAll(async () => {
 });
 
 describe("demo event seed", () => {
-  it("inserts four upcoming, useful demo events", async () => {
+  it("inserts 54 upcoming India-focused demo events", async () => {
     const result = await seedDemoEvents();
-    const seeded = await pool.query<{ event_code: string; category: string; ticket_price: string; available_seats: number; starts_at: Date }>(
-      "SELECT event_code, category, ticket_price, available_seats, starts_at FROM events WHERE event_code = ANY($1::varchar[]) ORDER BY event_code",
+    const seeded = await pool.query<{ event_code: string; name: string; venue: string; category: string; ticket_price: string; available_seats: number; starts_at: Date }>(
+      "SELECT event_code, name, venue, category, ticket_price, available_seats, starts_at FROM events WHERE event_code = ANY($1::varchar[]) ORDER BY event_code",
       [demoCodes],
     );
 
-    expect(result).toEqual({ created: 4, skipped: 0 });
-    expect(seeded.rows).toHaveLength(4);
+    expect(result).toEqual({ created: 54, skipped: 0 });
+    expect(seeded.rows).toHaveLength(54);
     expect(seeded.rows.every((event) => event.starts_at > new Date())).toBe(true);
-    expect(seeded.rows.map((event) => event.category)).toEqual(["concert", "conference", "sports", "theatre"]);
+    expect(new Set(seeded.rows.map((event) => event.category))).toEqual(new Set(["concert", "conference", "sports", "theatre"]));
+    expect(seeded.rows.some((event) => event.event_code === "DEMO-IN-002" && event.name.includes("Doomsday"))).toBe(true);
+    expect(seeded.rows.every((event) => event.venue.startsWith("Event Grounds, "))).toBe(true);
     expect(seeded.rows.some((event) => event.ticket_price === "0.00")).toBe(true);
     expect(seeded.rows.some((event) => event.available_seats === 0)).toBe(true);
   });
@@ -52,7 +54,7 @@ describe("demo event seed", () => {
       [demoCodes[0]],
     );
 
-    expect(result).toEqual({ created: 0, skipped: 4 });
+    expect(result).toEqual({ created: 0, skipped: 54 });
     expect(saved.rows[0]).toEqual({ name: "Locally edited demo", available_seats: 3 });
   });
 });

@@ -36,31 +36,46 @@ flowchart LR
 
 ```mermaid
 erDiagram
-  USERS ||--o{ BOOKINGS : makes
-  EVENTS ||--o{ BOOKINGS : receives
-  USERS {
+  users ||--o{ bookings : "id to user_id"
+  events ||--o{ bookings : "id to event_id"
+
+  users {
     uuid id PK
-    string email UK
-    string role
-    string refresh_token_hash
+    varchar name
+    varchar email UK
+    text password_hash
+    text refresh_token_hash "nullable"
+    user_role role
+    timestamptz created_at
+    timestamptz updated_at
   }
-  EVENTS {
+
+  events {
     uuid id PK
-    string event_code UK
+    varchar event_code UK
+    varchar name
+    varchar venue
+    varchar category
     timestamptz starts_at
-    numeric ticket_price
+    numeric(12-2) ticket_price
     integer available_seats
+    timestamptz created_at
+    timestamptz updated_at
   }
-  BOOKINGS {
+
+  bookings {
     uuid id PK
     uuid user_id FK
     uuid event_id FK
     integer quantity
-    numeric total_price
-    string status
+    numeric(12-2) total_price
+    booking_status status
+    timestamptz booked_at
+    timestamptz cancelled_at "nullable"
   }
 ```
 
+- `PK`, `FK`, and `UK` mark primary, foreign, and unique keys. The email and event-code unique indexes are case-insensitive.
 - A booking stores its own `total_price`; changing an event's price never changes booking history.
 - Event codes are normalized to uppercase and protected by a case-insensitive unique index.
 - `numeric` money values remain decimal strings in the API, for example `"39.90"`.
@@ -97,6 +112,41 @@ The interface uses a simple event-list-to-booking flow. Customers can register, 
 The [375px mobile view](docs/images/frontend-mobile.png) uses the same event flow. All desktop screenshots use the same 1960×1080 viewport. Customer screenshots use fixture events based on the India-focused demo seed, and the admin screenshot uses an India-themed event fixture. These are current UI captures, not a live deployment.
 
 ![Administrator event table with inventory actions](docs/images/frontend-admin.png)
+
+### Load Test
+
+Completed locally with k6 against the Dockerized backend and PostgreSQL, each capped at 1 CPU and 1 GiB RAM. The mixed workload used 100 VUs for two minutes on an Arch Linux host.
+
+| Requests | Throughput | P95 | P99 | Unexpected errors | Database integrity |
+|---:|---:|---:|---:|---:|---|
+| 3,980 | 32.99 req/s | 138.71 ms | 236.73 ms | 0% | Passed |
+
+The benchmark also verified inventory consistency. A separate 1,000-VU attempt was killed by the host OOM handler after k6 reached about 7.2 GiB RSS. That is a load-generator limit, not a backend capacity result; 3,000 and 5,000 VUs were not run. Detailed local reports are kept under the ignored `backend/tests/load-tests/reports/` directory.
+
+![Grafana live view for a separate 100-VU run, showing the VU ramp, 3,363 requests at capture time, and 57.1 req/s peak.](docs/images/load-test-live-grafana.png)
+
+*Live Grafana capture from run `20261213T112415Z-5037b7cc`. The request count is the value at capture time, not the completed-run total above.*
+
+## API tools
+
+<table>
+  <tr><th width="50%">Swagger</th><th width="50%">Postman</th></tr>
+  <tr>
+    <td width="50%"><img src="docs/images/swagger.png" alt="Swagger UI login response with access token" width="100%"></td>
+    <td width="50%"><img src="docs/images/postman.png" alt="Postman API request and response" width="100%"></td>
+  </tr>
+</table>
+
+- **Swagger:** Log in, copy `accessToken`, click **Authorize**, and paste it to call protected routes such as `/api/v1/auth/me`.
+- **Postman:** Import the [collection](postman/Incubyte-Event-Booking-v1.postman_collection.json). Login saves the token for protected requests. To add this to your own collection, use the Login request's post-response script:
+
+  ```javascript
+  if (pm.response.code === 200) {
+    pm.collectionVariables.set("accessToken", pm.response.json().accessToken);
+  }
+  ```
+
+Use your own local credentials and keep them private.
 
 ## Run it locally
 

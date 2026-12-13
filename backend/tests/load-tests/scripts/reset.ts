@@ -5,7 +5,9 @@ import { sql } from "drizzle-orm";
 import { db, databasePool } from "../../../src/db/index.js";
 import { assertBenchmarkDatabase } from "./database-safety.js";
 
-const invalidatedManifestPath = fileURLToPath(new URL("../.runtime/manifest.json", import.meta.url));
+const invalidatedManifestPath = fileURLToPath(
+  new URL("../.runtime/manifest.json", import.meta.url),
+);
 const invalidatedFixturePath = fileURLToPath(new URL("../.runtime/fixture.json", import.meta.url));
 
 const reset = async (): Promise<void> => {
@@ -24,7 +26,9 @@ const reset = async (): Promise<void> => {
   const invalidatedState = `${JSON.stringify({ invalidated: true, reason: "Benchmark data was reset. Reseed and prepare tokens before running k6." })}\n`;
   await writeFile(invalidatedManifestPath, invalidatedState, { mode: 0o600 });
   await writeFile(invalidatedFixturePath, invalidatedState, { mode: 0o600 });
-  console.info("Removed only the loadtest.* users, LOAD-* events, and associated bookings from event_booking_bench.");
+  console.info(
+    "Removed only the loadtest.* users, LOAD-* events, and associated bookings from event_booking_bench.",
+  );
 };
 
 try {

@@ -34,7 +34,15 @@ const createEvent = async () => {
   const result = await pool.query<{ id: string }>(
     `INSERT INTO events (event_code, name, venue, category, starts_at, ticket_price, available_seats)
      VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-    [`EVT-${randomUUID()}`, "Booking Schema Event", "Test Venue", "concert", new Date(), "49.99", 10],
+    [
+      `EVT-${randomUUID()}`,
+      "Booking Schema Event",
+      "Test Venue",
+      "concert",
+      new Date(),
+      "49.99",
+      10,
+    ],
   );
 
   return result.rows[0]!.id;
@@ -77,7 +85,10 @@ describe("bookings table constraints", () => {
       expect(result.rows[0]?.booked_at).toBeInstanceOf(Date);
     } finally {
       if (bookingCreated) {
-        await pool.query("DELETE FROM bookings WHERE user_id = $1 AND event_id = $2", [userId, eventId]);
+        await pool.query("DELETE FROM bookings WHERE user_id = $1 AND event_id = $2", [
+          userId,
+          eventId,
+        ]);
       }
       await pool.query("DELETE FROM events WHERE id = $1", [eventId]);
       await pool.query("DELETE FROM users WHERE id = $1", [userId]);
@@ -114,12 +125,17 @@ describe("bookings table constraints", () => {
       await expect(pool.query("DELETE FROM users WHERE id = $1", [userId])).rejects.toMatchObject({
         code: "23503",
       });
-      await expect(pool.query("DELETE FROM events WHERE id = $1", [eventId])).rejects.toMatchObject({
-        code: "23503",
-      });
+      await expect(pool.query("DELETE FROM events WHERE id = $1", [eventId])).rejects.toMatchObject(
+        {
+          code: "23503",
+        },
+      );
     } finally {
       if (bookingCreated) {
-        await pool.query("DELETE FROM bookings WHERE user_id = $1 AND event_id = $2", [userId, eventId]);
+        await pool.query("DELETE FROM bookings WHERE user_id = $1 AND event_id = $2", [
+          userId,
+          eventId,
+        ]);
       }
       await pool.query("DELETE FROM events WHERE id = $1", [eventId]);
       await pool.query("DELETE FROM users WHERE id = $1", [userId]);

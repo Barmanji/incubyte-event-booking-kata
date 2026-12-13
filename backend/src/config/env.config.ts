@@ -8,9 +8,15 @@ const environmentSchema = z.object({
   TEST_DATABASE_URL: z.string().min(1).optional(),
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
   ACCESS_TOKEN_SECRET: z.string().min(32),
-  ACCESS_TOKEN_EXPIRY: z.string().regex(/^[1-9]\d*[smhd]$/).default("15m"),
+  ACCESS_TOKEN_EXPIRY: z
+    .string()
+    .regex(/^[1-9]\d*[smhd]$/)
+    .default("15m"),
   REFRESH_TOKEN_SECRET: z.string().min(32),
-  REFRESH_TOKEN_EXPIRY: z.string().regex(/^[1-9]\d*[smhd]$/).default("7d"),
+  REFRESH_TOKEN_EXPIRY: z
+    .string()
+    .regex(/^[1-9]\d*[smhd]$/)
+    .default("7d"),
   ADMIN_NAME: z.string().trim().min(1).optional(),
   ADMIN_EMAIL: z.string().trim().email().optional(),
   ADMIN_PASSWORD: z.string().optional(),
@@ -20,7 +26,9 @@ const environmentSchema = z.object({
 const parsedEnvironment = environmentSchema.safeParse(process.env);
 
 if (!parsedEnvironment.success) {
-  throw new Error(`Invalid environment configuration: ${parsedEnvironment.error.issues.map((issue) => issue.path.join(".")).join(", ")}`);
+  throw new Error(
+    `Invalid environment configuration: ${parsedEnvironment.error.issues.map((issue) => issue.path.join(".")).join(", ")}`,
+  );
 }
 
 export const environment = parsedEnvironment.data;
@@ -30,14 +38,15 @@ if (environment.NODE_ENV === "test") {
     throw new Error("TEST_DATABASE_URL is required when NODE_ENV is test.");
   }
 
-  if (new URL(environment.TEST_DATABASE_URL).pathname === new URL(environment.DATABASE_URL).pathname) {
+  if (
+    new URL(environment.TEST_DATABASE_URL).pathname === new URL(environment.DATABASE_URL).pathname
+  ) {
     throw new Error("TEST_DATABASE_URL must identify a database separate from DATABASE_URL.");
   }
 }
 
-export const activeDatabaseUrl = environment.NODE_ENV === "test"
-  ? environment.TEST_DATABASE_URL!
-  : environment.DATABASE_URL;
+export const activeDatabaseUrl =
+  environment.NODE_ENV === "test" ? environment.TEST_DATABASE_URL! : environment.DATABASE_URL;
 
 export const tokenIssuer = "incubyte-event-booking";
 export const tokenAudience = "incubyte-event-booking-api";

@@ -36,10 +36,14 @@ afterAll(async () => {
 describe("event creation and upcoming listing", () => {
   it("allows admins to create events and rejects unauthenticated and standard users", async () => {
     await seedAdministrator({ name: "Event Admin", email: adminEmail, password: adminPassword });
-    const adminRow = await pool.query<{ id: string }>("SELECT id FROM users WHERE email = $1", [adminEmail]);
+    const adminRow = await pool.query<{ id: string }>("SELECT id FROM users WHERE email = $1", [
+      adminEmail,
+    ]);
     adminId = adminRow.rows[0]!.id;
 
-    const login = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin)
+    const login = await request(app)
+      .post("/api/v1/auth/login")
+      .set("Origin", frontendOrigin)
       .send({ email: adminEmail, password: adminPassword });
     expect(login.status).toBe(200);
     adminAccessToken = login.body.accessToken;
@@ -59,7 +63,9 @@ describe("event creation and upcoming listing", () => {
     const unauthenticated = await request(app).post("/api/v1/events").send(eventInput);
     expect(unauthenticated.status).toBe(401);
 
-    const created = await request(app).post("/api/v1/events").set("Authorization", `Bearer ${adminAccessToken}`)
+    const created = await request(app)
+      .post("/api/v1/events")
+      .set("Authorization", `Bearer ${adminAccessToken}`)
       .send(eventInput);
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({
@@ -77,11 +83,17 @@ describe("event creation and upcoming listing", () => {
     const userEmail = `events-user-${randomUUID()}@example.test`;
     const userPassword = "events-user-password-123";
     try {
-      await request(app).post("/api/v1/auth/register").send({ name: "Event User", email: userEmail, password: userPassword });
-      const userLogin = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin)
+      await request(app)
+        .post("/api/v1/auth/register")
+        .send({ name: "Event User", email: userEmail, password: userPassword });
+      const userLogin = await request(app)
+        .post("/api/v1/auth/login")
+        .set("Origin", frontendOrigin)
         .send({ email: userEmail, password: userPassword });
-      const forbidden = await request(app).post("/api/v1/events")
-        .set("Authorization", `Bearer ${userLogin.body.accessToken}`).send(eventInput);
+      const forbidden = await request(app)
+        .post("/api/v1/events")
+        .set("Authorization", `Bearer ${userLogin.body.accessToken}`)
+        .send(eventInput);
       expect(forbidden.status).toBe(403);
     } finally {
       await pool.query("DELETE FROM users WHERE email = $1", [userEmail]);
@@ -96,15 +108,18 @@ describe("event creation and upcoming listing", () => {
     eventCodes.push(pastCode, laterCode, soonerCode);
 
     const makeEvent = async (eventCode: string, startsAt: Date, availableSeats: number) => {
-      const response = await request(app).post("/api/v1/events").set("Authorization", `Bearer ${adminAccessToken}`).send({
-        eventCode,
-        name: eventCode,
-        venue: "Ghaziabad",
-        category: "conference",
-        startsAt: startsAt.toISOString(),
-        ticketPrice: "0.00",
-        availableSeats,
-      });
+      const response = await request(app)
+        .post("/api/v1/events")
+        .set("Authorization", `Bearer ${adminAccessToken}`)
+        .send({
+          eventCode,
+          name: eventCode,
+          venue: "Ghaziabad",
+          category: "conference",
+          startsAt: startsAt.toISOString(),
+          ticketPrice: "0.00",
+          availableSeats,
+        });
       expect(response.status).toBe(201);
     };
 
@@ -112,13 +127,18 @@ describe("event creation and upcoming listing", () => {
     await makeEvent(laterCode, new Date(now + 86_400_000), 10);
     await makeEvent(soonerCode, new Date(now + 3_600_000), 0);
 
-    const listed = await request(app).get("/api/v1/events").set("Authorization", `Bearer ${adminAccessToken}`);
+    const listed = await request(app)
+      .get("/api/v1/events")
+      .set("Authorization", `Bearer ${adminAccessToken}`);
     expect(listed.status).toBe(200);
     const codes = listed.body.events.map((event: { eventCode: string }) => event.eventCode);
     expect(codes).toContain(soonerCode);
     expect(codes).toContain(laterCode);
     expect(codes).not.toContain(pastCode);
     expect(codes.indexOf(soonerCode)).toBeLessThan(codes.indexOf(laterCode));
-    expect(listed.body.events.find((event: { eventCode: string }) => event.eventCode === soonerCode).availableSeats).toBe(0);
+    expect(
+      listed.body.events.find((event: { eventCode: string }) => event.eventCode === soonerCode)
+        .availableSeats,
+    ).toBe(0);
   });
 });

@@ -6,7 +6,8 @@ const BENCHMARK_DATABASE = "event_booking_bench";
 export const assertBenchmarkDatabase = async (database: NodePgDatabase<any>): Promise<void> => {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error("Refusing benchmark database access without DATABASE_URL.");
-  if (process.env.NODE_ENV === "production") throw new Error("Refusing benchmark tooling with NODE_ENV=production.");
+  if (process.env.NODE_ENV === "production")
+    throw new Error("Refusing benchmark tooling with NODE_ENV=production.");
 
   let configuredDatabase: string;
   try {
@@ -22,6 +23,8 @@ export const assertBenchmarkDatabase = async (database: NodePgDatabase<any>): Pr
   const result = await database.execute(sql`select current_database() as database_name`);
   const connectedDatabase = result.rows[0]?.database_name;
   if (connectedDatabase !== BENCHMARK_DATABASE) {
-    throw new Error(`Refusing benchmark database access: connected to ${String(connectedDatabase)}.`);
+    throw new Error(
+      `Refusing benchmark database access: connected to ${String(connectedDatabase)}.`,
+    );
   }
 };

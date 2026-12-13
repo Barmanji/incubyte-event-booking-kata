@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildBenchmarkBookingPlan, buildBenchmarkEvents, buildBenchmarkUsernames, multiplyMoney } from "../load-tests/scripts/data.js";
+import {
+  buildBenchmarkBookingPlan,
+  buildBenchmarkEvents,
+  buildBenchmarkUsernames,
+  multiplyMoney,
+} from "../load-tests/scripts/data.js";
 
 describe("benchmark fixture definitions", () => {
   const now = new Date("2026-12-13T00:00:00.000Z");
@@ -31,7 +36,9 @@ describe("benchmark fixture definitions", () => {
     expect(plan).toHaveLength(5_000);
     expect(plan.filter((booking) => booking.cancellable)).toHaveLength(2_000);
     expect(plan.every((booking) => booking.userIndex >= 0 && booking.userIndex < 2_000)).toBe(true);
-    expect(plan.every((booking) => Number.isSafeInteger(booking.tickets) && booking.tickets > 0)).toBe(true);
+    expect(
+      plan.every((booking) => Number.isSafeInteger(booking.tickets) && booking.tickets > 0),
+    ).toBe(true);
     expect(plan.find((booking) => booking.userIndex === 0 && booking.cancellable)).toMatchObject({
       eventCode: "LOAD-CANCELLATION-RACE",
       tickets: 5,

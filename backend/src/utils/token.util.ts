@@ -13,14 +13,21 @@ const signToken = (userId: string, tokenType: TokenType, tokenVersion?: number):
     audience: tokenAudience,
     issuer: tokenIssuer,
     subject: userId,
-    expiresIn: (isRefresh ? environment.REFRESH_TOKEN_EXPIRY : environment.ACCESS_TOKEN_EXPIRY) as SignOptions["expiresIn"],
+    expiresIn: (isRefresh
+      ? environment.REFRESH_TOKEN_EXPIRY
+      : environment.ACCESS_TOKEN_EXPIRY) as SignOptions["expiresIn"],
     ...(isRefresh ? { jwtid: randomUUID() } : {}),
   };
   const secret = isRefresh ? environment.REFRESH_TOKEN_SECRET : environment.ACCESS_TOKEN_SECRET;
-  return jwt.sign({ tokenType, ...(tokenType === "access" ? { tokenVersion } : {}) }, secret, options);
+  return jwt.sign(
+    { tokenType, ...(tokenType === "access" ? { tokenVersion } : {}) },
+    secret,
+    options,
+  );
 };
 
-export const generateAccessToken = (userId: string, tokenVersion = 0): string => signToken(userId, "access", tokenVersion);
+export const generateAccessToken = (userId: string, tokenVersion = 0): string =>
+  signToken(userId, "access", tokenVersion);
 export const generateRefreshToken = (userId: string): string => signToken(userId, "refresh");
 
 const verifyToken = (token: string, tokenType: TokenType): VerifiedToken => {
@@ -34,9 +41,12 @@ const verifyToken = (token: string, tokenType: TokenType): VerifiedToken => {
     });
 
     if (
-      typeof payload === "string" || payload.tokenType !== tokenType ||
-      typeof payload.sub !== "string" || (isRefresh && typeof payload.jti !== "string") ||
-      (!isRefresh && (!Number.isSafeInteger(payload.tokenVersion) || (payload.tokenVersion as number) < 0))
+      typeof payload === "string" ||
+      payload.tokenType !== tokenType ||
+      typeof payload.sub !== "string" ||
+      (isRefresh && typeof payload.jti !== "string") ||
+      (!isRefresh &&
+        (!Number.isSafeInteger(payload.tokenVersion) || (payload.tokenVersion as number) < 0))
     ) {
       throw new Error("Invalid token claims");
     }

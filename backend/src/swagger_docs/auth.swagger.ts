@@ -2,7 +2,8 @@ export const registerPath = {
   post: {
     tags: ["Authentication"],
     summary: "Register a standard user account",
-    description: "Public registration always creates a USER account. Registration does not log the user in.",
+    description:
+      "Public registration always creates a USER account. Registration does not log the user in.",
     requestBody: {
       required: true,
       content: {
@@ -13,8 +14,18 @@ export const registerPath = {
             required: ["name", "email", "password"],
             properties: {
               name: { type: "string", minLength: 1, maxLength: 255, example: "Example User" },
-              email: { type: "string", format: "email", maxLength: 320, example: "user@example.test" },
-              password: { type: "string", minLength: 8, maxLength: 72, example: "example-password" },
+              email: {
+                type: "string",
+                format: "email",
+                maxLength: 320,
+                example: "user@example.test",
+              },
+              password: {
+                type: "string",
+                minLength: 8,
+                maxLength: 72,
+                example: "example-password",
+              },
             },
           },
         },
@@ -55,7 +66,9 @@ export const registerPath = {
         },
       },
       "400": { description: "Invalid registration fields." },
-      "429": { description: "Registration request limit exceeded. Retry after the rate limit window." },
+      "429": {
+        description: "Registration request limit exceeded. Retry after the rate limit window.",
+      },
       "409": { description: "An account with this email already exists." },
       "500": { description: "Unexpected server error." },
     },
@@ -66,7 +79,8 @@ export const loginPath = {
   post: {
     tags: ["Authentication"],
     summary: "Log in with email and password",
-    description: "Returns a short-lived access token and sets the refresh token in an HttpOnly cookie. To use protected operations in Swagger, copy accessToken from the response, select Authorize, and enter the token. Swagger does not authorize requests automatically after login. A new login replaces the previous refresh token for this user.",
+    description:
+      "Returns a short-lived access token and sets the refresh token in an HttpOnly cookie. To use protected operations in Swagger, copy accessToken from the response, select Authorize, and enter the token. Swagger does not authorize requests automatically after login. A new login replaces the previous refresh token for this user.",
     requestBody: {
       required: true,
       content: {
@@ -87,7 +101,11 @@ export const loginPath = {
       "200": {
         description: "Authenticated. The refresh token is delivered as an HttpOnly cookie.",
         headers: {
-          "Set-Cookie": { description: "HttpOnly refreshToken cookie scoped to the auth route prefix used for login.", schema: { type: "string" } },
+          "Set-Cookie": {
+            description:
+              "HttpOnly refreshToken cookie scoped to the auth route prefix used for login.",
+            schema: { type: "string" },
+          },
         },
         content: {
           "application/json": {
@@ -119,7 +137,8 @@ export const loginPath = {
 } as const;
 
 const refreshCookieRequest = {
-  description: "The browser sends the HttpOnly refreshToken cookie automatically. The request Origin must match FRONTEND_ORIGIN or the API's own origin.",
+  description:
+    "The browser sends the HttpOnly refreshToken cookie automatically. The request Origin must match FRONTEND_ORIGIN or the API's own origin.",
   content: {
     "application/json": { schema: { type: "object", properties: {}, additionalProperties: false } },
   },
@@ -133,7 +152,15 @@ export const refreshPath = {
     responses: {
       "200": {
         description: "Refresh token rotated; a replacement HttpOnly cookie is set.",
-        content: { "application/json": { schema: { type: "object", required: ["accessToken"], properties: { accessToken: { type: "string" } } } } },
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              required: ["accessToken"],
+              properties: { accessToken: { type: "string" } },
+            },
+          },
+        },
       },
       "401": { description: "Refresh token missing, invalid, expired, or already used." },
       "403": { description: "The Origin header is missing or not trusted." },
@@ -146,13 +173,18 @@ export const logoutPath = {
   post: {
     tags: ["Authentication"],
     summary: "Revoke this session and clear its refresh cookie",
-    description: "A valid matching refresh cookie revokes the session. If the refresh cookie is missing, a valid Bearer access token can revoke its own session. Successful logout invalidates access tokens issued before logout. An outdated refresh token cannot revoke a newer login.",
+    description:
+      "A valid matching refresh cookie revokes the session. If the refresh cookie is missing, a valid Bearer access token can revoke its own session. Successful logout invalidates access tokens issued before logout. An outdated refresh token cannot revoke a newer login.",
     security: [{}, { bearerAuth: [] }],
     requestBody: { required: false, ...refreshCookieRequest },
     responses: {
-      "200": { description: "Logout completed and refresh cookie cleared. Repeating logout is safe." },
+      "200": {
+        description: "Logout completed and refresh cookie cleared. Repeating logout is safe.",
+      },
       "403": { description: "The Origin header is missing or not trusted." },
-      "429": { description: "Authentication request limit exceeded. Retry after the rate limit window." },
+      "429": {
+        description: "Authentication request limit exceeded. Retry after the rate limit window.",
+      },
     },
   },
 } as const;
@@ -161,7 +193,8 @@ export const currentUserPath = {
   get: {
     tags: ["Authentication"],
     summary: "Return the authenticated user's public profile",
-    description: "Requires an access token. In Swagger, use Authorize and paste the accessToken from the login or refresh response. The HttpOnly refresh cookie alone does not authenticate this endpoint.",
+    description:
+      "Requires an access token. In Swagger, use Authorize and paste the accessToken from the login or refresh response. The HttpOnly refresh cookie alone does not authenticate this endpoint.",
     security: [{ bearerAuth: [] }],
     responses: {
       "200": {

@@ -6,7 +6,13 @@ import { getPostgresError } from "../utils/postgres-error.util.js";
 import type { LoginUserInput, RegisterUserInput } from "../validators/auth.validator.js";
 import { comparePassword, hashPassword } from "../utils/password.util.js";
 import { expiryToMilliseconds, environment } from "../config/env.config.js";
-import { generateAccessToken, generateRefreshToken, hashRefreshToken, verifyAccessToken, verifyRefreshToken } from "../utils/token.util.js";
+import {
+  generateAccessToken,
+  generateRefreshToken,
+  hashRefreshToken,
+  verifyAccessToken,
+  verifyRefreshToken,
+} from "../utils/token.util.js";
 
 const dummyPasswordHash = hashPassword("unregistered-user-password");
 
@@ -15,18 +21,21 @@ export const registerUser = async ({ name, email, password }: RegisterUserInput)
   const passwordHash = await hashPassword(password);
 
   try {
-    const [user] = await db.insert(users).values({
-      name: name.trim(),
-      email: normalizedEmail,
-      passwordHash,
-      role: "USER",
-    }).returning({
-      id: users.id,
-      name: users.name,
-      email: users.email,
-      role: users.role,
-      createdAt: users.createdAt,
-    });
+    const [user] = await db
+      .insert(users)
+      .values({
+        name: name.trim(),
+        email: normalizedEmail,
+        passwordHash,
+        role: "USER",
+      })
+      .returning({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+        createdAt: users.createdAt,
+      });
 
     return user;
   } catch (error) {
@@ -40,14 +49,18 @@ export const registerUser = async ({ name, email, password }: RegisterUserInput)
 };
 
 export const getCurrentUser = async (userId: string) => {
-  const [user] = await db.select({
-    id: users.id,
-    name: users.name,
-    email: users.email,
-    role: users.role,
-    createdAt: users.createdAt,
-    updatedAt: users.updatedAt,
-  }).from(users).where(eq(users.id, userId)).limit(1);
+  const [user] = await db
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      role: users.role,
+      createdAt: users.createdAt,
+      updatedAt: users.updatedAt,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
 
   if (!user) throw new AppError(401, "UNAUTHENTICATED", "A valid access token is required.");
   return user;
@@ -58,20 +71,29 @@ export const refreshAccessAndRefreshTokens = async (refreshToken: string) => {
   const existingHash = hashRefreshToken(refreshToken);
   const nextRefreshToken = generateRefreshToken(userId);
   const nextHash = hashRefreshToken(nextRefreshToken);
-  const [user] = await db.update(users).set({
-    refreshTokenHash: nextHash,
-    updatedAt: new Date(),
-  }).where(and(eq(users.id, userId), eq(users.refreshTokenHash, existingHash))).returning({
-    id: users.id,
-    name: users.name,
-    email: users.email,
-    role: users.role,
-    tokenVersion: users.tokenVersion,
-    createdAt: users.createdAt,
-    updatedAt: users.updatedAt,
-  });
+  const [user] = await db
+    .update(users)
+    .set({
+      refreshTokenHash: nextHash,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(users.id, userId), eq(users.refreshTokenHash, existingHash)))
+    .returning({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      role: users.role,
+      tokenVersion: users.tokenVersion,
+      createdAt: users.createdAt,
+      updatedAt: users.updatedAt,
+    });
 
-  if (!user) throw new AppError(401, "INVALID_REFRESH_TOKEN", "The refresh token is invalid or has already been used.");
+  if (!user)
+    throw new AppError(
+      401,
+      "INVALID_REFRESH_TOKEN",
+      "The refresh token is invalid or has already been used.",
+    );
 
   return {
     accessToken: generateAccessToken(userId, user.tokenVersion),
@@ -81,16 +103,24 @@ export const refreshAccessAndRefreshTokens = async (refreshToken: string) => {
   };
 };
 
-const revokeUserTokens = async (userId: string, condition: ReturnType<typeof eq> | ReturnType<typeof and>) => {
-  await db.update(users).set({
-    refreshTokenHash: null,
-    tokenVersion: sql`${users.tokenVersion} + 1`,
-    updatedAt: new Date(),
-  })
+const revokeUserTokens = async (
+  userId: string,
+  condition: ReturnType<typeof eq> | ReturnType<typeof and>,
+) => {
+  await db
+    .update(users)
+    .set({
+      refreshTokenHash: null,
+      tokenVersion: sql`${users.tokenVersion} + 1`,
+      updatedAt: new Date(),
+    })
     .where(and(eq(users.id, userId), condition));
 };
 
-export const logoutUser = async (refreshToken: string | undefined, accessToken?: string): Promise<void> => {
+export const logoutUser = async (
+  refreshToken: string | undefined,
+  accessToken?: string,
+): Promise<void> => {
   if (refreshToken) {
     let userId: string;
     try {
@@ -119,9 +149,16 @@ export const logoutUser = async (refreshToken: string | undefined, accessToken?:
 
 export const loginUser = async ({ email, password }: LoginUserInput) => {
   const normalizedEmail = email.trim().toLowerCase();
-  const [user] = await db.select().from(users).where(sql`lower(${users.email}) = ${normalizedEmail}`).limit(1);
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(sql`lower(${users.email}) = ${normalizedEmail}`)
+    .limit(1);
 
-  const passwordMatches = await comparePassword(password, user ? user.passwordHash : await dummyPasswordHash);
+  const passwordMatches = await comparePassword(
+    password,
+    user ? user.passwordHash : await dummyPasswordHash,
+  );
   if (!user || !passwordMatches) {
     throw new AppError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
   }
@@ -129,12 +166,20 @@ export const loginUser = async ({ email, password }: LoginUserInput) => {
   const accessToken = generateAccessToken(user.id, user.tokenVersion);
   const refreshToken = generateRefreshToken(user.id);
 
-  await db.update(users).set({
-    refreshTokenHash: hashRefreshToken(refreshToken),
-    updatedAt: new Date(),
-  }).where(eq(users.id, user.id));
+  await db
+    .update(users)
+    .set({
+      refreshTokenHash: hashRefreshToken(refreshToken),
+      updatedAt: new Date(),
+    })
+    .where(eq(users.id, user.id));
 
-  const { passwordHash: _passwordHash, refreshTokenHash: _refreshTokenHash, tokenVersion: _tokenVersion, ...safeUser } = user;
+  const {
+    passwordHash: _passwordHash,
+    refreshTokenHash: _refreshTokenHash,
+    tokenVersion: _tokenVersion,
+    ...safeUser
+  } = user;
   return {
     accessToken,
     refreshToken,

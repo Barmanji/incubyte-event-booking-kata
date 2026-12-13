@@ -28,10 +28,16 @@ const tokens = new Map<string, string>();
 let eventIds: string[] = [];
 
 const registerAndLogin = async (email: string, name: string) => {
-  const registration = await request(app).post("/api/v1/auth/register").send({ name, email, password });
-  if (registration.status !== 201) throw new Error(`Booking history user setup failed with status ${registration.status}.`);
+  const registration = await request(app)
+    .post("/api/v1/auth/register")
+    .send({ name, email, password });
+  if (registration.status !== 201)
+    throw new Error(`Booking history user setup failed with status ${registration.status}.`);
   userIds.push(registration.body.user.id);
-  const login = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin).send({ email, password });
+  const login = await request(app)
+    .post("/api/v1/auth/login")
+    .set("Origin", frontendOrigin)
+    .send({ email, password });
   tokens.set(email, login.body.accessToken as string);
 };
 
@@ -43,7 +49,13 @@ beforeAll(async () => {
   for (const [index, eventCode] of eventCodes.entries()) {
     const event = await pool.query<{ id: string }>(
       "INSERT INTO events (event_code, name, venue, category, starts_at, ticket_price, available_seats) VALUES ($1,$2,$3,$4,$5,'15.00',10) RETURNING id",
-      [eventCode, index === 0 ? "History Summit" : "History Workshop", "Ghaziabad", "conference", new Date(Date.now() + 86_400_000)],
+      [
+        eventCode,
+        index === 0 ? "History Summit" : "History Workshop",
+        "Ghaziabad",
+        "conference",
+        new Date(Date.now() + 86_400_000),
+      ],
     );
     eventIds.push(event.rows[0]!.id);
   }
@@ -74,7 +86,8 @@ afterAll(async () => {
 
 describe("GET /api/v1/bookings/me", () => {
   it("returns only the authenticated user's confirmed and cancelled history in descending order", async () => {
-    const history = await request(app).get("/api/v1/bookings/me")
+    const history = await request(app)
+      .get("/api/v1/bookings/me")
       .set("Authorization", `Bearer ${tokens.get(ownerEmail)}`);
     expect(history.status).toBe(200);
     expect(history.body.bookings).toHaveLength(2);
@@ -97,18 +110,21 @@ describe("GET /api/v1/bookings/me", () => {
       canCancel: false,
       cancelledAt: expect.any(String),
     });
-    expect(new Date(history.body.bookings[0].bookedAt).getTime())
-      .toBeGreaterThan(new Date(history.body.bookings[1].bookedAt).getTime());
+    expect(new Date(history.body.bookings[0].bookedAt).getTime()).toBeGreaterThan(
+      new Date(history.body.bookings[1].bookedAt).getTime(),
+    );
   });
 
   it("does not expose another user's bookings and returns an empty list when there is no history", async () => {
-    const otherHistory = await request(app).get("/api/v1/bookings/me")
+    const otherHistory = await request(app)
+      .get("/api/v1/bookings/me")
       .set("Authorization", `Bearer ${tokens.get(otherEmail)}`);
     expect(otherHistory.status).toBe(200);
     expect(otherHistory.body.bookings).toHaveLength(1);
     expect(otherHistory.body.bookings[0].eventId).toBe(eventIds[0]);
 
-    const emptyHistory = await request(app).get("/api/v1/bookings/me")
+    const emptyHistory = await request(app)
+      .get("/api/v1/bookings/me")
       .set("Authorization", `Bearer ${tokens.get(noBookingsEmail)}`);
     expect(emptyHistory.status).toBe(200);
     expect(emptyHistory.body.bookings).toEqual([]);

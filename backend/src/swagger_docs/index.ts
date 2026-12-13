@@ -1,14 +1,26 @@
 import { healthcheckPath } from "./healthcheck.swagger.js";
 import { eventCollectionPath, eventItemPath, eventSearchPath } from "./event.swagger.js";
-import { currentUserPath, loginPath, logoutPath, refreshPath, registerPath } from "./auth.swagger.js";
-import { bookingCancellationPath, eventAddSeatsPath, eventBookingPath, myBookingsPath } from "./booking.swagger.js";
+import {
+  currentUserPath,
+  loginPath,
+  logoutPath,
+  refreshPath,
+  registerPath,
+} from "./auth.swagger.js";
+import {
+  bookingCancellationPath,
+  eventAddSeatsPath,
+  eventBookingPath,
+  myBookingsPath,
+} from "./booking.swagger.js";
 
 export const openApiDocument = {
   openapi: "3.0.3",
   info: {
     title: "Incubyte Event Ticket Booking API",
     version: "1.0.0",
-    description: "Interactive documentation for the versioned backend endpoints. The assessment's unversioned /api/auth, /api/events, and /api/bookings paths are also supported.",
+    description:
+      "Interactive documentation for the versioned backend endpoints. The assessment's unversioned /api/auth, /api/events, and /api/bookings paths are also supported.",
   },
   paths: {
     "/api/v1/healthcheck": healthcheckPath,

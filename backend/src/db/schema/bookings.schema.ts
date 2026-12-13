@@ -18,8 +18,12 @@ export const bookings = pgTable(
   "bookings",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    userId: uuid("user_id").notNull().references(() => users.id),
-    eventId: uuid("event_id").notNull().references(() => events.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id),
     quantity: integer("quantity").notNull(),
     totalPrice: numeric("total_price", { precision: 22, scale: 2 }).notNull(),
     status: bookingStatusEnum("status").default("CONFIRMED").notNull(),

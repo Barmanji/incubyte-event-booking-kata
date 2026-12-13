@@ -9,7 +9,9 @@ describe("benchmark database safety guard", () => {
     vi.stubEnv("NODE_ENV", "development");
     const database = { execute: vi.fn() };
 
-    await expect(assertBenchmarkDatabase(database as never)).rejects.toThrow("expected database event_booking_bench");
+    await expect(assertBenchmarkDatabase(database as never)).rejects.toThrow(
+      "expected database event_booking_bench",
+    );
     expect(database.execute).not.toHaveBeenCalled();
   });
 
@@ -25,7 +27,9 @@ describe("benchmark database safety guard", () => {
   it("confirms the connected database after validating the URL", async () => {
     vi.stubEnv("DATABASE_URL", "postgresql://localhost/event_booking_bench");
     vi.stubEnv("NODE_ENV", "development");
-    const database = { execute: vi.fn().mockResolvedValue({ rows: [{ database_name: "event_booking_bench" }] }) };
+    const database = {
+      execute: vi.fn().mockResolvedValue({ rows: [{ database_name: "event_booking_bench" }] }),
+    };
 
     await expect(assertBenchmarkDatabase(database as never)).resolves.toBeUndefined();
     expect(database.execute).toHaveBeenCalledOnce();
@@ -34,8 +38,12 @@ describe("benchmark database safety guard", () => {
   it("refuses a connection that landed in a different database", async () => {
     vi.stubEnv("DATABASE_URL", "postgresql://localhost/event_booking_bench");
     vi.stubEnv("NODE_ENV", "development");
-    const database = { execute: vi.fn().mockResolvedValue({ rows: [{ database_name: "event-booking-kata" }] }) };
+    const database = {
+      execute: vi.fn().mockResolvedValue({ rows: [{ database_name: "event-booking-kata" }] }),
+    };
 
-    await expect(assertBenchmarkDatabase(database as never)).rejects.toThrow("connected to event-booking-kata");
+    await expect(assertBenchmarkDatabase(database as never)).rejects.toThrow(
+      "connected to event-booking-kata",
+    );
   });
 });

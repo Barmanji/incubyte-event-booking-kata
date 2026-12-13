@@ -37,17 +37,26 @@ describe("POST /api/v1/auth/login", () => {
       });
       expect(registration.status).toBe(201);
 
-      const response = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin).send({ email, password });
+      const response = await request(app)
+        .post("/api/v1/auth/login")
+        .set("Origin", frontendOrigin)
+        .send({ email, password });
 
       expect(response.status).toBe(200);
       expect(response.body.accessToken).toEqual(expect.any(String));
-      expect(response.body.user).toMatchObject({ id: registration.body.user.id, email, role: "USER" });
+      expect(response.body.user).toMatchObject({
+        id: registration.body.user.id,
+        email,
+        role: "USER",
+      });
       expect(response.body.user).not.toHaveProperty("passwordHash");
       expect(response.body).not.toHaveProperty("refreshToken");
-      expect(response.headers["set-cookie"]).toEqual(expect.arrayContaining([
-        expect.stringContaining("HttpOnly"),
-        expect.stringContaining("Path=/api/v1/auth"),
-      ]));
+      expect(response.headers["set-cookie"]).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining("HttpOnly"),
+          expect.stringContaining("Path=/api/v1/auth"),
+        ]),
+      );
 
       const stored = await pool.query<{ refresh_token_hash: string | null }>(
         "SELECT refresh_token_hash FROM users WHERE email = $1",
@@ -63,32 +72,45 @@ describe("POST /api/v1/auth/login", () => {
     const email = `login-alias-${randomUUID()}@example.test`;
 
     try {
-      const registration = await request(app).post("/api/auth/register").send({ name: "Alias User", email, password });
+      const registration = await request(app)
+        .post("/api/auth/register")
+        .send({ name: "Alias User", email, password });
       expect(registration.status).toBe(201);
 
-      const login = await request(app).post("/api/auth/login").set("Origin", frontendOrigin).send({ email, password });
+      const login = await request(app)
+        .post("/api/auth/login")
+        .set("Origin", frontendOrigin)
+        .send({ email, password });
       expect(login.status).toBe(200);
-      expect(login.headers["set-cookie"]).toEqual(expect.arrayContaining([
-        expect.stringContaining("Path=/api/auth"),
-      ]));
+      expect(login.headers["set-cookie"]).toEqual(
+        expect.arrayContaining([expect.stringContaining("Path=/api/auth")]),
+      );
 
-      const cookie = (login.headers["set-cookie"] as string[]).find((value) => value.startsWith("refreshToken="))?.split(";")[0];
+      const cookie = (login.headers["set-cookie"] as string[])
+        .find((value) => value.startsWith("refreshToken="))
+        ?.split(";")[0];
       expect(cookie).toBeTruthy();
-      const refreshed = await request(app).post("/api/auth/refresh").set("Origin", frontendOrigin).set("Cookie", cookie!);
+      const refreshed = await request(app)
+        .post("/api/auth/refresh")
+        .set("Origin", frontendOrigin)
+        .set("Cookie", cookie!);
       expect(refreshed.status).toBe(200);
-      expect(refreshed.headers["set-cookie"]).toEqual(expect.arrayContaining([
-        expect.stringContaining("Path=/api/auth"),
-      ]));
+      expect(refreshed.headers["set-cookie"]).toEqual(
+        expect.arrayContaining([expect.stringContaining("Path=/api/auth")]),
+      );
     } finally {
       await pool.query("DELETE FROM users WHERE email = $1", [email]);
     }
   });
 
   it("uses one generic error for an unknown email and an incorrect password", async () => {
-    const unknown = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin).send({
-      email: `missing-${randomUUID()}@example.test`,
-      password,
-    });
+    const unknown = await request(app)
+      .post("/api/v1/auth/login")
+      .set("Origin", frontendOrigin)
+      .send({
+        email: `missing-${randomUUID()}@example.test`,
+        password,
+      });
 
     expect(unknown.status).toBe(401);
     expect(unknown.body.error.code).toBe("INVALID_CREDENTIALS");
@@ -99,10 +121,13 @@ describe("POST /api/v1/auth/login", () => {
     const compare = vi.spyOn(bcrypt, "compare");
 
     try {
-      const response = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin).send({
-        email: `missing-${randomUUID()}@example.test`,
-        password,
-      });
+      const response = await request(app)
+        .post("/api/v1/auth/login")
+        .set("Origin", frontendOrigin)
+        .send({
+          email: `missing-${randomUUID()}@example.test`,
+          password,
+        });
 
       expect(response.status).toBe(401);
       expect(compare).toHaveBeenCalledOnce();

@@ -21,7 +21,13 @@ export default function smokeTest() {
   apiGet("/bookings/me", "my_bookings", token);
   if (highInventoryEventId && user.cancellableBookingId) {
     apiPost(`/events/${highInventoryEventId}/book`, "book_tickets", token, { tickets: 1 }, [201]);
-    apiPost(`/bookings/${user.cancellableBookingId}/cancel`, "cancel_booking", token, undefined, [200]);
+    apiPost(
+      `/bookings/${user.cancellableBookingId}/cancel`,
+      "cancel_booking",
+      token,
+      undefined,
+      [200],
+    );
   }
   sleep(1);
 }

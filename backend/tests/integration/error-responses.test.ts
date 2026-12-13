@@ -16,7 +16,9 @@ describe("API error responses", () => {
   });
 
   it("reports an oversized JSON body as a client error", async () => {
-    const response = await request(app).post("/api/v1/auth/register").send({ name: "x".repeat(17_000) });
+    const response = await request(app)
+      .post("/api/v1/auth/register")
+      .send({ name: "x".repeat(17_000) });
 
     expect(response.status).toBe(413);
     expect(response.body.error.code).toBe("PAYLOAD_TOO_LARGE");

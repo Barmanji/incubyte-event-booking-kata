@@ -20,11 +20,23 @@ export const mixedWorkloadIteration = () => {
   } else if (choice < 0.65) {
     apiGet("/events/search?name=Indie&venue=Mumbai&category=concert", "event_search", token);
   } else if (choice < 0.85) {
-    apiPost(`/events/${requireEvent("highInventory")}/book`, "book_tickets", token, { tickets: 1 }, [201]);
+    apiPost(
+      `/events/${requireEvent("highInventory")}/book`,
+      "book_tickets",
+      token,
+      { tickets: 1 },
+      [201],
+    );
   } else if (choice < 0.95) {
     apiGet("/bookings/me", "my_bookings", token);
   } else if (!cancelledFixtureInThisVu && user.cancellableBookingId) {
-    apiPost(`/bookings/${user.cancellableBookingId}/cancel`, "cancel_booking", token, undefined, [200]);
+    apiPost(
+      `/bookings/${user.cancellableBookingId}/cancel`,
+      "cancel_booking",
+      token,
+      undefined,
+      [200],
+    );
     cancelledFixtureInThisVu = true;
   } else {
     apiGet("/events", "events_list", token);

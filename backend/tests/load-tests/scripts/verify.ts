@@ -58,13 +58,24 @@ const verify = async (): Promise<void> => {
   await assertBenchmarkDatabase(db);
   const [scenario = "general", summaryArgument] = process.argv.slice(2);
   const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as Manifest;
-  if (manifest.database !== "event_booking_bench") throw new Error("Benchmark manifest does not identify the isolated benchmark database.");
+  if (manifest.database !== "event_booking_bench")
+    throw new Error("Benchmark manifest does not identify the isolated benchmark database.");
 
-  const successfulSeatAdds = scenario === "12-mixed-inventory-contention"
-    ? await readSuccessfulSeatAdds(summaryArgument)
-    : 0;
-  const scenarioMetrics = scenario.startsWith("1") ? await readScenarioMetrics(summaryArgument) : null;
-  const checks: Array<{ eventCode: string; availableSeats: number; expectedSeats: number; confirmedTickets: number; cancelledTickets: number; passed: boolean }> = [];
+  const successfulSeatAdds =
+    scenario === "12-mixed-inventory-contention"
+      ? await readSuccessfulSeatAdds(summaryArgument)
+      : 0;
+  const scenarioMetrics = scenario.startsWith("1")
+    ? await readScenarioMetrics(summaryArgument)
+    : null;
+  const checks: Array<{
+    eventCode: string;
+    availableSeats: number;
+    expectedSeats: number;
+    confirmedTickets: number;
+    cancelledTickets: number;
+    passed: boolean;
+  }> = [];
 
   for (const [fixtureName, eventCode] of Object.entries(eventCodeByFixtureName)) {
     const eventRows = await db.execute(sql`
@@ -73,15 +84,31 @@ const verify = async (): Promise<void> => {
       left join bookings b on b.event_id = e.id
       where e.event_code = ${eventCode}
     `);
-    const rows = eventRows.rows as Array<{ available_seats: number; id: string | null; quantity: number | null; status: "CONFIRMED" | "CANCELLED" | null }>;
-    if (rows.length === 0 || rows[0]!.available_seats === undefined) throw new Error(`Benchmark event ${eventCode} is missing.`);
+    const rows = eventRows.rows as Array<{
+      available_seats: number;
+      id: string | null;
+      quantity: number | null;
+      status: "CONFIRMED" | "CANCELLED" | null;
+    }>;
+    if (rows.length === 0 || rows[0]!.available_seats === undefined)
+      throw new Error(`Benchmark event ${eventCode} is missing.`);
 
     const availableSeats = Number(rows[0]!.available_seats);
-    const fixtureBookingIds = new Set(manifest.cancellableBookings
-      .filter((booking) => booking.eventCode === eventCode)
-      .map((booking) => booking.bookingId));
+    const fixtureBookingIds = new Set(
+      manifest.cancellableBookings
+        .filter((booking) => booking.eventCode === eventCode)
+        .map((booking) => booking.bookingId),
+    );
     const bookingsForEvent: BookingRow[] = rows
-      .filter((row): row is typeof row & { id: string; quantity: number; status: "CONFIRMED" | "CANCELLED" } => row.id !== null && row.quantity !== null && row.status !== null)
+      .filter(
+        (
+          row,
+        ): row is typeof row & {
+          id: string;
+          quantity: number;
+          status: "CONFIRMED" | "CANCELLED";
+        } => row.id !== null && row.quantity !== null && row.status !== null,
+      )
       .map((row) => ({ id: row.id, quantity: Number(row.quantity), status: row.status }));
     let cancelledTickets = 0;
     let confirmedTicketsCreatedDuringRun = 0;
@@ -96,9 +123,11 @@ const verify = async (): Promise<void> => {
     }
 
     const initialSeats = manifest.initialInventory[fixtureName];
-    if (initialSeats === undefined) throw new Error(`Benchmark manifest is missing initial inventory for ${fixtureName}.`);
+    if (initialSeats === undefined)
+      throw new Error(`Benchmark manifest is missing initial inventory for ${fixtureName}.`);
     const addedSeats = fixtureName === "mixedInventory" ? successfulSeatAdds : 0;
-    const expectedSeats = initialSeats + cancelledTickets + addedSeats - confirmedTicketsCreatedDuringRun;
+    const expectedSeats =
+      initialSeats + cancelledTickets + addedSeats - confirmedTicketsCreatedDuringRun;
     checks.push({
       eventCode,
       availableSeats,
@@ -109,30 +138,68 @@ const verify = async (): Promise<void> => {
     });
   }
 
-  const negativeInventory = await db.execute(sql`select count(*)::int as count from events where available_seats < 0`);
+  const negativeInventory = await db.execute(
+    sql`select count(*)::int as count from events where available_seats < 0`,
+  );
   const negativeInventoryCount = Number(negativeInventory.rows[0]?.count ?? 0);
-  const concurrencyChecks = scenario === "10-concurrent-booking-1000-users"
-    ? [{
-      name: "booking race reaches database with expected outcomes",
-      expected: { requests: 1_000, bookings: 100, expectedRejections: 900, unexpectedErrors: 0 },
-      actual: scenarioMetrics,
-      passed: scenarioMetrics?.requests === 1_000 && scenarioMetrics.bookings === 100 && scenarioMetrics.expectedRejections === 900 && scenarioMetrics.unexpectedErrors === 0,
-    }]
-    : scenario === "11-concurrent-cancellation"
-      ? [{
-        name: "concurrent cancellation restores a five-ticket booking once",
-        expected: { requests: 100, cancellations: 1, expectedRejections: 99, unexpectedErrors: 0 },
-        actual: scenarioMetrics,
-        passed: scenarioMetrics?.requests === 100 && scenarioMetrics.cancellations === 1 && scenarioMetrics.expectedRejections === 99 && scenarioMetrics.unexpectedErrors === 0,
-      }]
-      : scenario === "12-mixed-inventory-contention"
-        ? [{
-          name: "mixed inventory scenario completes its planned operations",
-          expected: { requests: 1_000, bookings: 333, cancellations: 334, seatAdds: 333, unexpectedErrors: 0 },
-          actual: scenarioMetrics,
-          passed: scenarioMetrics?.requests === 1_000 && scenarioMetrics.bookings === 333 && scenarioMetrics.cancellations === 334 && scenarioMetrics.seatAdds === 333 && scenarioMetrics.unexpectedErrors === 0,
-        }]
-        : [];
+  const concurrencyChecks =
+    scenario === "10-concurrent-booking-1000-users"
+      ? [
+          {
+            name: "booking race reaches database with expected outcomes",
+            expected: {
+              requests: 1_000,
+              bookings: 100,
+              expectedRejections: 900,
+              unexpectedErrors: 0,
+            },
+            actual: scenarioMetrics,
+            passed:
+              scenarioMetrics?.requests === 1_000 &&
+              scenarioMetrics.bookings === 100 &&
+              scenarioMetrics.expectedRejections === 900 &&
+              scenarioMetrics.unexpectedErrors === 0,
+          },
+        ]
+      : scenario === "11-concurrent-cancellation"
+        ? [
+            {
+              name: "concurrent cancellation restores a five-ticket booking once",
+              expected: {
+                requests: 100,
+                cancellations: 1,
+                expectedRejections: 99,
+                unexpectedErrors: 0,
+              },
+              actual: scenarioMetrics,
+              passed:
+                scenarioMetrics?.requests === 100 &&
+                scenarioMetrics.cancellations === 1 &&
+                scenarioMetrics.expectedRejections === 99 &&
+                scenarioMetrics.unexpectedErrors === 0,
+            },
+          ]
+        : scenario === "12-mixed-inventory-contention"
+          ? [
+              {
+                name: "mixed inventory scenario completes its planned operations",
+                expected: {
+                  requests: 1_000,
+                  bookings: 333,
+                  cancellations: 334,
+                  seatAdds: 333,
+                  unexpectedErrors: 0,
+                },
+                actual: scenarioMetrics,
+                passed:
+                  scenarioMetrics?.requests === 1_000 &&
+                  scenarioMetrics.bookings === 333 &&
+                  scenarioMetrics.cancellations === 334 &&
+                  scenarioMetrics.seatAdds === 333 &&
+                  scenarioMetrics.unexpectedErrors === 0,
+              },
+            ]
+          : [];
   const report = {
     scenario,
     database: "event_booking_bench",
@@ -141,7 +208,10 @@ const verify = async (): Promise<void> => {
     negativeInventoryCount,
     inventoryChecks: checks,
     concurrencyChecks,
-    passed: negativeInventoryCount === 0 && checks.every((check) => check.passed) && concurrencyChecks.every((check) => check.passed),
+    passed:
+      negativeInventoryCount === 0 &&
+      checks.every((check) => check.passed) &&
+      concurrencyChecks.every((check) => check.passed),
     note: "Seat calculations use fixture IDs and persisted booking state. Seat-add totals come from k6 successful response metrics.",
   };
 

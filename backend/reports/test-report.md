@@ -14,11 +14,11 @@
 
 ## Coverage
 
-| Measure | Result |
-| --- | ---: |
+| Measure    |             Result |
+| ---------- | -----------------: |
 | Statements | 89.71% (497 / 554) |
-| Branches | 77.77% (182 / 234) |
-| Functions | 95.65% (88 / 92) |
-| Lines | 90.92% (461 / 507) |
+| Branches   | 77.77% (182 / 234) |
+| Functions  |   95.65% (88 / 92) |
+| Lines      | 90.92% (461 / 507) |
 
 Coverage comes from Vitest's V8 provider. The project currently defines no coverage threshold, so these figures are descriptive rather than a pass/fail gate.

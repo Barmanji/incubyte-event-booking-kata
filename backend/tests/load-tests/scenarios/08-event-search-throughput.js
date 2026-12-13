@@ -17,7 +17,8 @@ const filters = {
   combined: `name=Indie&venue=Mumbai&category=concert&fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(toDate)}&minPrice=100.00&maxPrice=1500.00`,
 };
 
-if (!Object.hasOwn(filters, filterKind)) throw new Error(`Unsupported SEARCH_FILTER: ${filterKind}`);
+if (!Object.hasOwn(filters, filterKind))
+  throw new Error(`Unsupported SEARCH_FILTER: ${filterKind}`);
 
 const preAllocatedVUs = Math.min(2_000, Math.max(50, targetRate * 2));
 

@@ -16,7 +16,12 @@ export const apiRequest = (method, path, operation, token, body, allowedStatuses
 
   let response;
   try {
-    response = http.request(method, `${BASE_URL}${path}`, body ? JSON.stringify(body) : null, params);
+    response = http.request(
+      method,
+      `${BASE_URL}${path}`,
+      body ? JSON.stringify(body) : null,
+      params,
+    );
   } catch {
     recordOperationResult(operation, null, allowedStatuses);
     return null;

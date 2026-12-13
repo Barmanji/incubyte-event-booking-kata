@@ -15,15 +15,15 @@ Open `http://localhost:5173`. Vite proxies `/api` requests to the backend. Set `
 
 ## Where to look
 
-| Path | Responsibility |
-| --- | --- |
-| `src/api/` | Versioned API requests and in-memory access-token refresh. |
-| `src/context/` | Signed-in user and session restoration. |
-| `src/pages/` | Authentication, discovery, bookings, and admin screens. |
-| `src/components/events/` | Booking dialog and ticket quantity behavior. |
-| `src/components/ui/` | Installed shadcn controls. |
-| `src/components/liquid-glass/` | Unmodified official booking action component source. |
-| `e2e/` | Browser tests with intercepted API responses. |
+| Path                           | Responsibility                                             |
+| ------------------------------ | ---------------------------------------------------------- |
+| `src/api/`                     | Versioned API requests and in-memory access-token refresh. |
+| `src/context/`                 | Signed-in user and session restoration.                    |
+| `src/pages/`                   | Authentication, discovery, bookings, and admin screens.    |
+| `src/components/events/`       | Booking dialog and ticket quantity behavior.               |
+| `src/components/ui/`           | Installed shadcn controls.                                 |
+| `src/components/liquid-glass/` | Unmodified official booking action component source.       |
+| `e2e/`                         | Browser tests with intercepted API responses.              |
 
 ## Checks
 

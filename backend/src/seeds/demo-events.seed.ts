@@ -4,8 +4,11 @@ import { events, type NewEvent } from "../db/schema/events.schema.js";
 import { AppError } from "../utils/app-error.util.js";
 
 const createDemoEvents = (now: Date): NewEvent[] => {
-  const startsAtInDays = (days: number): Date => new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
-  const eventDetails: Array<[name: string, city: string, category: string, ticketPrice: string, availableSeats: number]> = [
+  const startsAtInDays = (days: number): Date =>
+    new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+  const eventDetails: Array<
+    [name: string, city: string, category: string, ticketPrice: string, availableSeats: number]
+  > = [
     ["Mumbai Monsoon Raga", "Mumbai", "concert", "799.00", 120],
     ["Doomsday: Bengaluru Metal Night", "Bengaluru", "concert", "1299.00", 0],
     ["Dilli Indie Sessions", "New Delhi", "concert", "599.00", 180],
@@ -79,21 +82,29 @@ export const seedDemoEvents = async (): Promise<{ created: number; skipped: numb
   }
 
   const demoEvents = createDemoEvents(new Date());
-  const inserted = await db.insert(events).values(demoEvents).onConflictDoNothing().returning({ id: events.id });
+  const inserted = await db
+    .insert(events)
+    .values(demoEvents)
+    .onConflictDoNothing()
+    .returning({ id: events.id });
 
   return { created: inserted.length, skipped: demoEvents.length - inserted.length };
 };
 
 const runSeed = async (): Promise<void> => {
   const result = await seedDemoEvents();
-  console.info(`Demo event seed complete: ${result.created} created, ${result.skipped} already present.`);
+  console.info(
+    `Demo event seed complete: ${result.created} created, ${result.skipped} already present.`,
+  );
 };
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     await runSeed();
   } catch (error) {
-    console.error(error instanceof AppError ? `${error.code}: ${error.message}` : "Demo event seed failed.");
+    console.error(
+      error instanceof AppError ? `${error.code}: ${error.message}` : "Demo event seed failed.",
+    );
     process.exitCode = 1;
   } finally {
     await databasePool.end();

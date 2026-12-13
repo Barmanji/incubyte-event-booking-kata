@@ -50,7 +50,9 @@ export const errorMiddleware: ErrorRequestHandler = (error, request, response, _
     path: request.path,
     errorName: error instanceof Error ? error.name : typeof error,
     ...(typeof databaseError.code === "string" ? { databaseCode: databaseError.code } : {}),
-    ...(typeof databaseError.constraint === "string" ? { databaseConstraint: databaseError.constraint } : {}),
+    ...(typeof databaseError.constraint === "string"
+      ? { databaseConstraint: databaseError.constraint }
+      : {}),
   });
 
   response.status(500).json({

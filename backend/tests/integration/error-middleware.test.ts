@@ -12,7 +12,10 @@ it("returns a trace reference and logs safe database details without SQL paramet
     code: "23505",
     constraint: "users_email_key",
   });
-  const wrappedError = new Error("Failed query: insert users params: test@example.com,$2b$12$private-hash", { cause: databaseError });
+  const wrappedError = new Error(
+    "Failed query: insert users params: test@example.com,$2b$12$private-hash",
+    { cause: databaseError },
+  );
   app.get("/failure", (_request, _response, next) => next(wrappedError));
   app.use(errorMiddleware);
 
@@ -25,13 +28,16 @@ it("returns a trace reference and logs safe database details without SQL paramet
     requestId: expect.any(String),
   });
   expect(response.body.error.requestId).toMatch(/^[0-9a-f-]{36}$/i);
-  expect(log).toHaveBeenCalledWith(expect.stringContaining(response.body.error.requestId), expect.objectContaining({
-    method: "GET",
-    path: "/failure",
-    errorName: "Error",
-    databaseCode: "23505",
-    databaseConstraint: "users_email_key",
-  }));
+  expect(log).toHaveBeenCalledWith(
+    expect.stringContaining(response.body.error.requestId),
+    expect.objectContaining({
+      method: "GET",
+      path: "/failure",
+      errorName: "Error",
+      databaseCode: "23505",
+      databaseConstraint: "users_email_key",
+    }),
+  );
   const logOutput = JSON.stringify(log.mock.calls);
   expect(logOutput).not.toContain("test@example.com");
   expect(logOutput).not.toContain("private-hash");

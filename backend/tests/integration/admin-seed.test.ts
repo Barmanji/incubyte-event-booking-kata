@@ -35,12 +35,17 @@ describe("administrator seed", () => {
       expect(before.rows[0]?.role).toBe("ADMIN");
       expect(before.rows[0]?.password_hash).not.toBe(input.password);
 
-      expect(await seedAdministrator({ ...input, password: "different-password-123" })).toBe("already_admin");
+      expect(await seedAdministrator({ ...input, password: "different-password-123" })).toBe(
+        "already_admin",
+      );
       const after = await pool.query<{ id: string; password_hash: string }>(
         "SELECT id, password_hash FROM users WHERE email = $1",
         [email],
       );
-      expect(after.rows[0]).toEqual({ id: before.rows[0]?.id, password_hash: before.rows[0]?.password_hash });
+      expect(after.rows[0]).toEqual({
+        id: before.rows[0]?.id,
+        password_hash: before.rows[0]?.password_hash,
+      });
     } finally {
       await pool.query("DELETE FROM users WHERE email = $1", [email]);
     }
@@ -48,14 +53,16 @@ describe("administrator seed", () => {
 
   it("fails safely when the configured email already belongs to a USER", async () => {
     const email = `seed-conflict-${randomUUID()}@example.test`;
-    await pool.query(
-      "INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3)",
-      ["Existing User", email, "preserve-this-hash"],
-    );
+    await pool.query("INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3)", [
+      "Existing User",
+      email,
+      "preserve-this-hash",
+    ]);
 
     try {
-      await expect(seedAdministrator({ name: "Seed Admin", email, password: "admin-password-123" }))
-        .rejects.toMatchObject({ code: "ADMIN_SEED_CONFLICT" });
+      await expect(
+        seedAdministrator({ name: "Seed Admin", email, password: "admin-password-123" }),
+      ).rejects.toMatchObject({ code: "ADMIN_SEED_CONFLICT" });
       const existing = await pool.query<{ role: string; password_hash: string }>(
         "SELECT role, password_hash FROM users WHERE email = $1",
         [email],

@@ -55,17 +55,19 @@ describe("users table constraints", () => {
     let userCreated = false;
 
     try {
-      await pool.query(
-        "INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3)",
-        ["Test User", email, "hashed-password"],
-      );
+      await pool.query("INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3)", [
+        "Test User",
+        email,
+        "hashed-password",
+      ]);
       userCreated = true;
 
       await expect(
-        pool.query(
-          "INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3)",
-          ["Second User", email.toUpperCase(), "another-hash"],
-        ),
+        pool.query("INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3)", [
+          "Second User",
+          email.toUpperCase(),
+          "another-hash",
+        ]),
       ).rejects.toMatchObject({ code: "23505" });
     } finally {
       if (userCreated) {
@@ -75,8 +77,10 @@ describe("users table constraints", () => {
   });
 
   it("requires name, email, and password hash", async () => {
-    await expect(pool.query("INSERT INTO users (email) VALUES ($1)", [
-      `missing-fields-${randomUUID()}@example.test`,
-    ])).rejects.toMatchObject({ code: "23502" });
+    await expect(
+      pool.query("INSERT INTO users (email) VALUES ($1)", [
+        `missing-fields-${randomUUID()}@example.test`,
+      ]),
+    ).rejects.toMatchObject({ code: "23502" });
   });
 });

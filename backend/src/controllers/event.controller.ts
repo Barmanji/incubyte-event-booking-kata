@@ -1,5 +1,12 @@
 import type { RequestHandler } from "express";
-import { addEventSeats, createEvent, deleteEvent, listUpcomingEvents, searchEvents, updateEvent } from "../services/event.service.js";
+import {
+  addEventSeats,
+  createEvent,
+  deleteEvent,
+  listUpcomingEvents,
+  searchEvents,
+  updateEvent,
+} from "../services/event.service.js";
 import type { AddSeatsInput } from "../validators/booking.validator.js";
 import type { SearchEventsInput, UpdateEventInput } from "../validators/event.validator.js";
 

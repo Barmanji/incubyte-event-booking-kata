@@ -10,7 +10,8 @@ describe("trusted Origin middleware", () => {
   it("allows the configured frontend and the API's same origin", async () => {
     const frontendOrigin = process.env.FRONTEND_ORIGIN ?? "http://localhost:5173";
     const frontendRequest = await request(app).post("/mutation").set("Origin", frontendOrigin);
-    const apiRequest = await request(app).post("/mutation")
+    const apiRequest = await request(app)
+      .post("/mutation")
       .set("Host", "api.example.test")
       .set("Origin", "http://api.example.test");
 
@@ -20,7 +21,8 @@ describe("trusted Origin middleware", () => {
 
   it("rejects absent or unrelated origins", async () => {
     const missing = await request(app).post("/mutation");
-    const untrusted = await request(app).post("/mutation")
+    const untrusted = await request(app)
+      .post("/mutation")
       .set("Host", "api.example.test")
       .set("Origin", "https://attacker.example");
 

@@ -19,7 +19,11 @@
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
       "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 }, "overrides": [] },
       "targets": [
-        { "expr": "sum by (container_label_com_docker_compose_service) (rate(container_cpu_usage_seconds_total{container_label_com_docker_compose_service=~\"backend|postgres\"}[1m])) * 100", "legendFormat": "{{container_label_com_docker_compose_service}}", "refId": "A" }
+        {
+          "expr": "sum by (container_label_com_docker_compose_service) (rate(container_cpu_usage_seconds_total{container_label_com_docker_compose_service=~\"backend|postgres\"}[1m])) * 100",
+          "legendFormat": "{{container_label_com_docker_compose_service}}",
+          "refId": "A"
+        }
       ]
     },
     {
@@ -30,7 +34,11 @@
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
       "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 }, "overrides": [] },
       "targets": [
-        { "expr": "container_memory_working_set_bytes{container_label_com_docker_compose_service=~\"backend|postgres\"} / 1073741824 * 100", "legendFormat": "{{container_label_com_docker_compose_service}}", "refId": "A" }
+        {
+          "expr": "container_memory_working_set_bytes{container_label_com_docker_compose_service=~\"backend|postgres\"} / 1073741824 * 100",
+          "legendFormat": "{{container_label_com_docker_compose_service}}",
+          "refId": "A"
+        }
       ]
     },
     {
@@ -41,7 +49,11 @@
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
       "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 }, "overrides": [] },
       "targets": [
-        { "expr": "sum by (container_label_com_docker_compose_service) (rate(container_cpu_cfs_throttled_periods_total{container_label_com_docker_compose_service=~\"backend|postgres\"}[1m])) / clamp_min(sum by (container_label_com_docker_compose_service) (rate(container_cpu_cfs_periods_total{container_label_com_docker_compose_service=~\"backend|postgres\"}[1m])), 1e-9) * 100", "legendFormat": "{{container_label_com_docker_compose_service}}", "refId": "A" }
+        {
+          "expr": "sum by (container_label_com_docker_compose_service) (rate(container_cpu_cfs_throttled_periods_total{container_label_com_docker_compose_service=~\"backend|postgres\"}[1m])) / clamp_min(sum by (container_label_com_docker_compose_service) (rate(container_cpu_cfs_periods_total{container_label_com_docker_compose_service=~\"backend|postgres\"}[1m])), 1e-9) * 100",
+          "legendFormat": "{{container_label_com_docker_compose_service}}",
+          "refId": "A"
+        }
       ]
     },
     {
@@ -52,8 +64,16 @@
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
       "fieldConfig": { "defaults": { "unit": "Bps" }, "overrides": [] },
       "targets": [
-        { "expr": "sum by (container_label_com_docker_compose_service) (rate(container_network_receive_bytes_total{container_label_com_docker_compose_service=~\"backend|postgres\"}[1m]))", "legendFormat": "{{container_label_com_docker_compose_service}} receive", "refId": "A" },
-        { "expr": "sum by (container_label_com_docker_compose_service) (rate(container_network_transmit_bytes_total{container_label_com_docker_compose_service=~\"backend|postgres\"}[1m]))", "legendFormat": "{{container_label_com_docker_compose_service}} transmit", "refId": "B" }
+        {
+          "expr": "sum by (container_label_com_docker_compose_service) (rate(container_network_receive_bytes_total{container_label_com_docker_compose_service=~\"backend|postgres\"}[1m]))",
+          "legendFormat": "{{container_label_com_docker_compose_service}} receive",
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (container_label_com_docker_compose_service) (rate(container_network_transmit_bytes_total{container_label_com_docker_compose_service=~\"backend|postgres\"}[1m]))",
+          "legendFormat": "{{container_label_com_docker_compose_service}} transmit",
+          "refId": "B"
+        }
       ]
     },
     {
@@ -64,8 +84,16 @@
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
       "fieldConfig": { "defaults": { "unit": "Bps" }, "overrides": [] },
       "targets": [
-        { "expr": "sum by (container_label_com_docker_compose_service) (rate(container_fs_reads_bytes_total{container_label_com_docker_compose_service=~\"backend|postgres\"}[1m]))", "legendFormat": "{{container_label_com_docker_compose_service}} read", "refId": "A" },
-        { "expr": "sum by (container_label_com_docker_compose_service) (rate(container_fs_writes_bytes_total{container_label_com_docker_compose_service=~\"backend|postgres\"}[1m]))", "legendFormat": "{{container_label_com_docker_compose_service}} write", "refId": "B" }
+        {
+          "expr": "sum by (container_label_com_docker_compose_service) (rate(container_fs_reads_bytes_total{container_label_com_docker_compose_service=~\"backend|postgres\"}[1m]))",
+          "legendFormat": "{{container_label_com_docker_compose_service}} read",
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (container_label_com_docker_compose_service) (rate(container_fs_writes_bytes_total{container_label_com_docker_compose_service=~\"backend|postgres\"}[1m]))",
+          "legendFormat": "{{container_label_com_docker_compose_service}} write",
+          "refId": "B"
+        }
       ]
     },
     {
@@ -87,7 +115,11 @@
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
       "fieldConfig": { "defaults": { "unit": "short", "min": 0 }, "overrides": [] },
       "targets": [
-        { "expr": "sum(pg_locks_count{granted=\"false\"})", "legendFormat": "waiting locks", "refId": "A" }
+        {
+          "expr": "sum(pg_locks_count{granted=\"false\"})",
+          "legendFormat": "waiting locks",
+          "refId": "A"
+        }
       ]
     },
     {
@@ -98,7 +130,11 @@
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
       "fieldConfig": { "defaults": { "unit": "short", "min": 0 }, "overrides": [] },
       "targets": [
-        { "expr": "sum by (container_label_com_docker_compose_service) (increase(container_oom_events_total{container_label_com_docker_compose_service=~\"backend|postgres\"}[5m]))", "legendFormat": "{{container_label_com_docker_compose_service}}", "refId": "A" }
+        {
+          "expr": "sum by (container_label_com_docker_compose_service) (increase(container_oom_events_total{container_label_com_docker_compose_service=~\"backend|postgres\"}[5m]))",
+          "legendFormat": "{{container_label_com_docker_compose_service}}",
+          "refId": "A"
+        }
       ]
     }
   ]

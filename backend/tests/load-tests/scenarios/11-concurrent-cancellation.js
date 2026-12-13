@@ -17,9 +17,18 @@ export const options = {
 };
 
 export default function concurrentCancellation() {
-  const booking = getFixture().cancellableBookings.find((entry) => entry.eventCode === "LOAD-CANCELLATION-RACE");
-  if (!booking) throw new Error("Benchmark fixture is missing the five-ticket cancellation-race booking.");
-  apiPost(`/bookings/${booking.bookingId}/cancel`, "cancel_booking", getUserToken(1), undefined, [200]);
+  const booking = getFixture().cancellableBookings.find(
+    (entry) => entry.eventCode === "LOAD-CANCELLATION-RACE",
+  );
+  if (!booking)
+    throw new Error("Benchmark fixture is missing the five-ticket cancellation-race booking.");
+  apiPost(
+    `/bookings/${booking.bookingId}/cancel`,
+    "cancel_booking",
+    getUserToken(1),
+    undefined,
+    [200],
+  );
 }
 
 export { handleSummary };

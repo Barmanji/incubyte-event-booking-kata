@@ -1,6 +1,8 @@
 import { SharedArray } from "k6/data";
 
-const fixture = new SharedArray("benchmark fixture", () => [JSON.parse(open("../.runtime/fixture.json"))]);
+const fixture = new SharedArray("benchmark fixture", () => [
+  JSON.parse(open("../.runtime/fixture.json")),
+]);
 
 export const getUserToken = (vu = __VU) => {
   const user = fixture[0].users[(vu - 1) % fixture[0].users.length];

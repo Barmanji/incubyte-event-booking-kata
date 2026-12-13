@@ -63,8 +63,12 @@ describe("POST /api/v1/auth/register", () => {
     const registration = { name: "Example User", email, password: "example-password" };
 
     try {
-      expect((await request(app).post("/api/v1/auth/register").send(registration)).status).toBe(201);
-      const duplicate = await request(app).post("/api/v1/auth/register").send({ ...registration, email: email.toUpperCase() });
+      expect((await request(app).post("/api/v1/auth/register").send(registration)).status).toBe(
+        201,
+      );
+      const duplicate = await request(app)
+        .post("/api/v1/auth/register")
+        .send({ ...registration, email: email.toUpperCase() });
       expect(duplicate.status).toBe(409);
       expect(duplicate.body.error.code).toBe("EMAIL_ALREADY_EXISTS");
     } finally {

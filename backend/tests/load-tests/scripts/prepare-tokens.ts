@@ -25,7 +25,9 @@ const prepareTokens = async (): Promise<void> => {
     throw new Error("Benchmark manifest is missing or has an unexpected database or user count.");
   }
 
-  const cancellationByUser = new Map(manifest.cancellableBookings.map((booking) => [booking.userIndex, booking]));
+  const cancellationByUser = new Map(
+    manifest.cancellableBookings.map((booking) => [booking.userIndex, booking]),
+  );
   const fixture = {
     database: manifest.database,
     generatedAt: new Date().toISOString(),
@@ -42,7 +44,9 @@ const prepareTokens = async (): Promise<void> => {
   };
 
   await writeFile(fixturePath, `${JSON.stringify(fixture)}\n`, { mode: 0o600 });
-  console.info(`Prepared access tokens for ${fixture.users.length} users and one administrator. Tokens are stored in the ignored local runtime directory.`);
+  console.info(
+    `Prepared access tokens for ${fixture.users.length} users and one administrator. Tokens are stored in the ignored local runtime directory.`,
+  );
 };
 
 try {

@@ -28,7 +28,13 @@ export default function mixedInventoryContention() {
     if (!user?.cancellableBookingId || user.cancellableEventCode !== "LOAD-MIXED-INVENTORY") {
       throw new Error(`Benchmark fixture has no mixed-inventory cancellation for VU ${__VU}.`);
     }
-    apiPost(`/bookings/${user.cancellableBookingId}/cancel`, "cancel_booking", user.accessToken, undefined, [200]);
+    apiPost(
+      `/bookings/${user.cancellableBookingId}/cancel`,
+      "cancel_booking",
+      user.accessToken,
+      undefined,
+      [200],
+    );
   } else {
     apiPost(`/events/${eventId}/add-seats`, "add_seats", getAdminToken(), { seats: 1 }, [200]);
   }

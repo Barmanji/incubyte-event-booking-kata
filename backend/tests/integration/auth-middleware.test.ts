@@ -22,7 +22,9 @@ const { pool } = createDatabase(testDatabaseUrl);
 const frontendOrigin = process.env.FRONTEND_ORIGIN ?? "http://localhost:5173";
 const protectedApp = express();
 protectedApp.get("/user", authenticate, (req, res) => res.json(req.authenticatedUser));
-protectedApp.get("/admin", authenticate, requireAdmin, (req, res) => res.json(req.authenticatedUser));
+protectedApp.get("/admin", authenticate, requireAdmin, (req, res) =>
+  res.json(req.authenticatedUser),
+);
 
 afterAll(async () => {
   await pool.end();
@@ -43,22 +45,31 @@ describe("authentication and administrator middleware", () => {
       expect(registered.status).toBe(201);
       userId = registered.body.user.id;
 
-      const loggedIn = await request(app).post("/api/v1/auth/login").set("Origin", frontendOrigin).send({ email, password });
+      const loggedIn = await request(app)
+        .post("/api/v1/auth/login")
+        .set("Origin", frontendOrigin)
+        .send({ email, password });
       expect(loggedIn.status).toBe(200);
       const accessToken = loggedIn.body.accessToken as string;
 
       const missingToken = await request(protectedApp).get("/user");
       expect(missingToken.status).toBe(401);
 
-      const userResponse = await request(protectedApp).get("/user").set("Authorization", `Bearer ${accessToken}`);
+      const userResponse = await request(protectedApp)
+        .get("/user")
+        .set("Authorization", `Bearer ${accessToken}`);
       expect(userResponse.status).toBe(200);
       expect(userResponse.body).toEqual({ id: userId, role: "USER" });
 
-      const forbidden = await request(protectedApp).get("/admin").set("Authorization", `Bearer ${accessToken}`);
+      const forbidden = await request(protectedApp)
+        .get("/admin")
+        .set("Authorization", `Bearer ${accessToken}`);
       expect(forbidden.status).toBe(403);
 
       await pool.query("UPDATE users SET role = 'ADMIN' WHERE id = $1", [userId]);
-      const promoted = await request(protectedApp).get("/admin").set("Authorization", `Bearer ${accessToken}`);
+      const promoted = await request(protectedApp)
+        .get("/admin")
+        .set("Authorization", `Bearer ${accessToken}`);
       expect(promoted.status).toBe(200);
       expect(promoted.body.role).toBe("ADMIN");
     } finally {

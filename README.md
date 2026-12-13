@@ -106,7 +106,7 @@ pnpm --filter backend dev
 
 The default API base is `http://localhost:8000/api/v1`. The assessment's `/api/auth`, `/api/events`, and `/api/bookings` paths are also supported by the same handlers. Swagger UI is at `http://localhost:8000/api/v1/docs`; the live OpenAPI document is at `http://localhost:8000/api/v1/docs.json`. The server prints these URLs when it starts.
 
-To create an administrator, configure `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` privately, then run `pnpm --filter backend db:seed:admin`. The seed will not promote an existing regular user. To add four insert-only demo events for local exploration, run `pnpm --filter backend db:seed:demo` after migrations. It skips existing demo event codes and does not seed a dummy user. Demo seeding is disabled in production.
+To create an administrator, configure `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` privately, then run `pnpm --filter backend db:seed:admin`. The seed will not promote an existing regular user. To add 54 insert-only India-focused demo events across Indian cities, run `pnpm --filter backend db:seed:demo` after migrations. The set includes free and sold-out options, plus a Doomsday-themed concert. It skips existing demo event codes and does not seed a dummy user. Demo seeding is disabled in production.
 
 In another terminal, run `pnpm --filter frontend dev`. Vite serves the application at `http://localhost:5173` and proxies `/api` to the backend on port 8000. Keep both servers running. The backend's `FRONTEND_ORIGIN` must match the browser origin for cookie-based authentication.
 

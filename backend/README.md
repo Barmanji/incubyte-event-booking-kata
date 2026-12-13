@@ -42,4 +42,4 @@ The development command starts the configured database container and the API. On
 
 To make requests from Postman, import the [v1 collection](../postman/Incubyte-Event-Booking-v1.postman_collection.json). Its default base URL is `http://localhost:8000/api/v1`; the API's current OpenAPI JSON is served at `http://localhost:8000/api/v1/docs.json`.
 
-For local exploration, run `pnpm --filter backend db:seed:demo` after applying migrations. This inserts four upcoming fixture events, including a free and a sold-out event. It skips existing fixture codes without changing their data and refuses to run in production. No dummy user is created, register a user normally and use the administrator seed for admin-only actions.
+For local exploration, run `pnpm --filter backend db:seed:demo` after applying migrations. This inserts 54 upcoming India-focused fixture events across Indian cities, including free and sold-out options and a Doomsday-themed concert. It skips existing fixture codes without changing their data and refuses to run in production. No dummy user is created, register a user normally and use the administrator seed for admin-only actions.

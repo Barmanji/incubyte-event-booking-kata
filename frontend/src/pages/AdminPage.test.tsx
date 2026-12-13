@@ -32,8 +32,33 @@ it('provides venue quick fills and generates a related event code', async () => 
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Jazz under the stars' } })
   fireEvent.click(screen.getByRole('button', { name: 'Generate event code' }))
   expect((screen.getByLabelText('Event code') as HTMLInputElement).value).toMatch(/^JAZZ-[A-F0-9]{5}$/)
-  fireEvent.click(screen.getByRole('button', { name: 'Riverside Amphitheatre' }))
-  expect(screen.getByLabelText('Venue')).toHaveValue('Riverside Amphitheatre')
+  fireEvent.click(screen.getByRole('button', { name: 'NCPA, Mumbai' }))
+  expect(screen.getByLabelText('Venue')).toHaveValue('NCPA, Mumbai')
+  expect(screen.queryByRole('button', { name: 'Riverside Amphitheatre' })).not.toBeInTheDocument()
+})
+
+it('starts new events with one seat and aligns the date and time fields', async () => {
+  render(<QueryClientProvider client={new QueryClient()}><AdminPage /></QueryClientProvider>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Create event' }))
+
+  expect(screen.getByLabelText('Starting seats')).toHaveValue(1)
+  expect(screen.getByLabelText('Starting seats')).toHaveAttribute('min', '1')
+  expect(screen.getByLabelText('Event date').parentElement?.parentElement).toHaveClass('items-start')
+})
+
+it('filters the admin event list by name, code, or venue', async () => {
+  listEvents.mockResolvedValue([
+    { id: 'event-1', eventCode: 'TECH', name: 'Tech Night', venue: 'Delhi', category: 'conference', startsAt: '2030-01-01T12:00:00Z', ticketPrice: '499.99', availableSeats: 2, createdAt: '', updatedAt: '' },
+    { id: 'event-2', eventCode: 'MUMBAI-LIVE', name: 'Monsoon Raga', venue: 'NCPA, Mumbai', category: 'concert', startsAt: '2030-01-02T12:00:00Z', ticketPrice: '799.00', availableSeats: 20, createdAt: '', updatedAt: '' },
+  ])
+  render(<QueryClientProvider client={new QueryClient()}><AdminPage /></QueryClientProvider>)
+
+  const search = await screen.findByRole('searchbox', { name: 'Search managed events' })
+  for (const query of ['monsoon', 'mumbai-live', 'mumbai']) {
+    fireEvent.change(search, { target: { value: query } })
+    expect(screen.getByRole('row', { name: /Monsoon Raga/ })).toBeInTheDocument()
+    expect(screen.queryByRole('row', { name: /Tech Night/ })).not.toBeInTheDocument()
+  }
 })
 
 it('defaults an empty event time and refuses to submit a past event', async () => {

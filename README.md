@@ -78,37 +78,91 @@ erDiagram
 
 The interface uses a simple event-list-to-booking flow. Customers can register, sign in, filter upcoming events, book tickets, review history, and cancel eligible bookings. Administrators can create and edit upcoming events, add seats, and delete events without booking history. The admin screen only shows upcoming events because the backend has no all-events management route.
 
-| Explore events | Book tickets |
-| --- | --- |
-| ![Desktop event discovery with popular category filters and event cards in a responsive grid](docs/images/frontend-events.png) | ![Booking dialog with exact total preview](docs/images/frontend-booking.png) |
+<table>
+  <tr><th width="50%">Explore events</th><th width="50%">Book tickets</th></tr>
+  <tr>
+    <td width="50%"><img src="docs/images/frontend-events.png" alt="Event discovery with Indian demo events, category shortcuts, sold-out toggle, and responsive event cards" width="100%"></td>
+    <td width="50%"><img src="docs/images/frontend-booking.png" alt="Booking dialog showing two tickets and the exact total for an Indian demo event" width="100%"></td>
+  </tr>
+</table>
 
-| Sign in | Booking history |
-| --- | --- |
-| ![Sign-in page](docs/images/frontend-login.png) | ![Cancelled booking and preserved historical total](docs/images/frontend-history.png) |
+<table>
+  <tr><th width="50%">Sign in</th><th width="50%">Booking history</th></tr>
+  <tr>
+    <td width="50%"><img src="docs/images/frontend-login.png" alt="Eventline sign-in page" width="100%"></td>
+    <td width="50%"><img src="docs/images/frontend-history.png" alt="Booking history with a cancelled demo booking and preserved total" width="100%"></td>
+  </tr>
+</table>
 
-The [375px mobile view](docs/images/frontend-mobile.png) uses the same event flow. These screenshots were captured by the Playwright UI test with clearly identified fixture data, not a live deployment.
+The [375px mobile view](docs/images/frontend-mobile.png) uses the same event flow. All desktop screenshots use the same 1960×1080 viewport. Customer screenshots use fixture events based on the India-focused demo seed, and the admin screenshot uses an India-themed event fixture. These are current UI captures, not a live deployment.
 
 ![Administrator event table with inventory actions](docs/images/frontend-admin.png)
 
 ## Run it locally
 
-1. Install Node.js, pnpm `12.28.0`, and Docker with Compose. From the repository root, run `pnpm install`.
-2. Copy `backend/.env.example` to `backend/.env`. Replace its placeholders: `DATABASE_URL` must point to the Compose database `event-booking-kata`, and `TEST_DATABASE_URL` must point to a separate database such as `event_booking_test`. Set distinct access and refresh secrets of at least 32 characters. Keep this file private.
-3. Start PostgreSQL and create the test database once. The Compose service persists its data in a named volume.
+### 1. Clone and install
+
+```bash
+git clone https://github.com/Barmanji/incubyte-event-booking-kata.git
+cd incubyte-event-booking-kata
+corepack enable
+corepack prepare pnpm@12.28.0 --activate
+pnpm install
+```
+
+The workspace uses pnpm `12.28.0`. Install Node.js and Docker Compose as well.
+
+### 2. Configure the backend
+
+Copy `backend/.env.example` to `backend/.env`, then fill in local values. The Compose database uses the database name `event-booking-kata`, user `postgres`, password `postgres123`, and port `5432`, so set:
+
+```dotenv
+DATABASE_URL=postgresql://postgres:postgres123@localhost:5432/event-booking-kata
+TEST_DATABASE_URL=postgresql://postgres:postgres123@localhost:5432/event_booking_test
+FRONTEND_ORIGIN=http://localhost:5173
+```
+
+Set `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET` to different random values, each at least 32 characters. You can generate them with `openssl rand -base64 36`. Keep `backend/.env` private and never commit it.
+
+### 3. Start PostgreSQL and prepare databases
+
+The Compose service stores database files in a named volume. Create the test database once, and keep it separate from the development database:
 
 ```bash
 docker compose -f backend/docker-compose.yml up -d
 docker exec event-booking-kata-db psql -U postgres -d postgres -c 'CREATE DATABASE event_booking_test;'
 pnpm --filter backend db:migrate
 pnpm --filter backend db:test:migrate
+```
+
+If `event_booking_test` already exists, skip its `CREATE DATABASE` command. The test migration command uses `TEST_DATABASE_URL` and must never point to your development database.
+
+### 4. Create an administrator and demo events
+
+In `backend/.env`, set `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` to the administrator account you want. Use a password of at least 8 characters and at most 72 UTF-8 bytes. Then run:
+
+```bash
+pnpm --filter backend db:seed:admin
+pnpm --filter backend db:seed:demo-events
+```
+
+The administrator seed creates the account if it does not exist. It will not promote an existing regular user or reset credentials. The demo seed adds 54 upcoming India-focused events, skips existing event codes, and is disabled in production. No dummy user is seeded. Register a regular account through the app or `POST /api/v1/auth/register`.
+
+### 5. Run the backend and frontend
+
+Start the backend in one terminal:
+
+```bash
 pnpm --filter backend dev
 ```
 
-The default API base is `http://localhost:8000/api/v1`. The assessment's `/api/auth`, `/api/events`, and `/api/bookings` paths are also supported by the same handlers. Swagger UI is at `http://localhost:8000/api/v1/docs`; the live OpenAPI document is at `http://localhost:8000/api/v1/docs.json`. The server prints these URLs when it starts.
+In a second terminal, from the repository root, run:
 
-To create an administrator, configure `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` privately, then run `pnpm --filter backend db:seed:admin`. The seed will not promote an existing regular user. To add 54 insert-only India-focused demo events across Indian cities, run `pnpm --filter backend db:seed:demo` after migrations. The set includes free and sold-out options, plus a Doomsday-themed concert. It skips existing demo event codes and does not seed a dummy user. Demo seeding is disabled in production.
+```bash
+pnpm --filter frontend dev
+```
 
-In another terminal, run `pnpm --filter frontend dev`. Vite serves the application at `http://localhost:5173` and proxies `/api` to the backend on port 8000. Keep both servers running. The backend's `FRONTEND_ORIGIN` must match the browser origin for cookie-based authentication.
+Open `http://localhost:5173`. Vite proxies API calls to `http://localhost:8000`. The backend prints its API, Swagger, OpenAPI JSON, and healthcheck URLs on startup. The default API base is `http://localhost:8000/api/v1`; the assessment's unversioned `/api` routes are also supported. Keep both servers running, and make sure `FRONTEND_ORIGIN` matches the browser origin.
 
 ## Try the API
 

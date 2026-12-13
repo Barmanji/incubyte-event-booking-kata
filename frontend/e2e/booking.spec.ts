@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test'
 
 const user = { id: 'user-1', name: 'Example User', email: 'user@example.com', role: 'USER', createdAt: '', updatedAt: '' }
-const event = { id: 'event-1', eventCode: 'TECH-2030', name: 'Technology Conference', venue: 'New Delhi', category: 'conference', startsAt: '2030-03-15T10:00:00.000Z', ticketPrice: '499.99', availableSeats: 3, createdAt: '', updatedAt: '' }
-const events = [event,
-  { id: 'event-2', eventCode: 'MUSIC-2030', name: 'Summer in the Park', venue: 'City Gardens', category: 'concert', startsAt: '2030-04-20T18:00:00.000Z', ticketPrice: '799.00', availableSeats: 120, createdAt: '', updatedAt: '' },
-  { id: 'event-3', eventCode: 'STAGE-2030', name: 'Opening Night', venue: 'Old Town Theatre', category: 'theatre', startsAt: '2030-05-02T19:00:00.000Z', ticketPrice: '550.00', availableSeats: 0, createdAt: '', updatedAt: '' },
+const event = { id: 'event-2', eventCode: 'DEMO-IN-011', name: 'Indore Street Food Stories', venue: 'Event Grounds, Indore', category: 'conference', startsAt: '2030-02-04T10:00:00.000Z', ticketPrice: '299.00', availableSeats: 110, createdAt: '', updatedAt: '' }
+const events = [
+  { id: 'event-1', eventCode: 'DEMO-IN-001', name: 'Mumbai Monsoon Raga', venue: 'Event Grounds, Mumbai', category: 'concert', startsAt: '2030-01-15T10:00:00.000Z', ticketPrice: '799.00', availableSeats: 120, createdAt: '', updatedAt: '' },
+  event,
+  { id: 'event-3', eventCode: 'DEMO-IN-002', name: 'Doomsday: Bengaluru Metal Night', venue: 'Event Grounds, Bengaluru', category: 'concert', startsAt: '2030-03-04T19:00:00.000Z', ticketPrice: '1299.00', availableSeats: 0, createdAt: '', updatedAt: '' },
 ]
 
 test('login, find an event, book, and cancel with the frontend API contract', async ({ page }) => {
@@ -23,10 +24,10 @@ test('login, find an event, book, and cancel with the frontend API contract', as
       return respond(200, { events: matches })
     }
     if (path === '/api/v1/events') return respond(200, { events })
-    if (path === '/api/v1/events/event-1/book') {
+    if (path === '/api/v1/events/event-2/book') {
       const tickets = (request.postDataJSON() as { tickets: number }).tickets
       event.availableSeats -= tickets
-      booking = { id: 'booking-1', eventId: event.id, eventCode: event.eventCode, eventName: event.name, venue: event.venue, startsAt: event.startsAt, tickets, totalPrice: '999.98', bookedAt: '2029-01-01T10:00:00.000Z', status: 'CONFIRMED', cancelledAt: null, canCancel: true }
+      booking = { id: 'booking-1', eventId: event.id, eventCode: event.eventCode, eventName: event.name, venue: event.venue, startsAt: event.startsAt, tickets, totalPrice: '598.00', bookedAt: '2029-01-01T10:00:00.000Z', status: 'CONFIRMED', cancelledAt: null, canCancel: true }
       return respond(201, { booking })
     }
     if (path === '/api/v1/bookings/me') return respond(200, { bookings: booking ? [booking] : [] })
@@ -39,18 +40,21 @@ test('login, find an event, book, and cancel with the frontend API contract', as
   })
   await page.goto('/login')
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
-  if (process.env.CAPTURE_DOCS) await page.screenshot({ path: '../docs/images/frontend-login.png', fullPage: true, animations: 'disabled' })
+  if (process.env.CAPTURE_DOCS) {
+    await page.setViewportSize({ width: 1960, height: 1080 })
+    await page.screenshot({ path: '../docs/images/frontend-login.png', animations: 'disabled' })
+  }
   await page.getByLabel('Email').fill('user@example.com')
   await page.getByLabel('Password', { exact: true }).fill('example-password')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('heading', { name: 'Find your next event' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Technology Conference' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Summer in the Park' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Opening Night' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Mumbai Monsoon Raga' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Indore Street Food Stories' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Doomsday: Bengaluru Metal Night' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Show sold-out events' }).click()
-  await expect(page.getByRole('heading', { name: 'Opening Night' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Doomsday: Bengaluru Metal Night' })).toBeVisible()
   if (process.env.CAPTURE_DOCS) {
-    await page.screenshot({ path: '../docs/images/frontend-events.png', fullPage: true, animations: 'disabled' })
+    await page.screenshot({ path: '../docs/images/frontend-events.png', animations: 'disabled' })
     await page.setViewportSize({ width: 375, height: 812 })
     await page.screenshot({ path: '../docs/images/frontend-mobile.png', fullPage: true, animations: 'disabled' })
     await page.setViewportSize({ width: 1280, height: 720 })
@@ -70,12 +74,12 @@ test('login, find an event, book, and cancel with the frontend API contract', as
   await page.getByRole('button', { name: 'Clear quick search' }).click()
   await expect(popularCategories).toBeVisible()
   await expect(page.getByRole('button', { name: 'Conference' })).toHaveAttribute('aria-pressed', 'false')
-  await page.getByLabel('Name').fill('Technology')
+  await page.getByLabel('Name').fill('Indore')
   await page.getByRole('button', { name: 'Apply filters' }).click()
-  await expect(page.getByText('Technology Conference')).toBeVisible()
-  await page.getByRole('article').filter({ hasText: 'Technology Conference' }).getByRole('button', { name: 'Book tickets' }).click()
+  await expect(page.getByText('Indore Street Food Stories')).toBeVisible()
+  await page.getByRole('article').filter({ hasText: 'Indore Street Food Stories' }).getByRole('button', { name: 'Book tickets' }).click()
   await page.getByLabel('Number of tickets').fill('2')
-  await expect(page.getByText('₹999.98')).toBeVisible()
+  await expect(page.getByText('₹598.00')).toBeVisible()
   const labelFits = await page.getByRole('button', { name: 'Book seats' }).evaluate((button) => {
     const label = button.querySelector('span')
     return !!label && label.scrollWidth <= label.clientWidth
@@ -83,18 +87,23 @@ test('login, find an event, book, and cancel with the frontend API contract', as
   expect(labelFits).toBe(true)
   if (process.env.CAPTURE_DOCS) {
     await page.waitForTimeout(500) // Let the installed glass label finish its width transition before capture.
-    await page.screenshot({ path: '../docs/images/frontend-booking.png', fullPage: true, animations: 'disabled' })
+    await page.setViewportSize({ width: 1960, height: 1080 })
+    await page.screenshot({ path: '../docs/images/frontend-booking.png', animations: 'disabled' })
+    await page.setViewportSize({ width: 1280, height: 720 })
   }
   await page.getByRole('button', { name: 'Book seats' }).click()
   await expect(page.getByText('Your booking is confirmed')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).not.toBeVisible()
   await page.getByRole('link', { name: 'My bookings' }).click()
-  await expect(page.getByRole('heading', { name: 'Technology Conference' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Indore Street Food Stories' })).toBeVisible()
   await page.getByRole('button', { name: 'Cancel booking' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel booking' }).click()
   await expect(page.getByText('Booking cancelled. Your seats have been returned.')).toBeVisible()
-  await expect(page.getByText('TECH-2030 · cancelled')).toBeVisible()
+  await expect(page.getByText('DEMO-IN-011 · cancelled')).toBeVisible()
   await expect(page.getByRole('dialog')).toBeHidden()
-  if (process.env.CAPTURE_DOCS) await page.screenshot({ path: '../docs/images/frontend-history.png', fullPage: true, animations: 'disabled' })
+  if (process.env.CAPTURE_DOCS) {
+    await page.setViewportSize({ width: 1960, height: 1080 })
+    await page.screenshot({ path: '../docs/images/frontend-history.png', animations: 'disabled' })
+  }
 })

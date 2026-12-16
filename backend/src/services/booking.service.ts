@@ -153,6 +153,24 @@ export const bookTickets = async (userId: string, eventId: string, tickets: numb
       throw new AppError(409, "INSUFFICIENT_SEATS", "Not enough seats are available.");
     }
 
+    const [ticketTotal] = await transaction
+      .select({ confirmedTickets: sql<number>`coalesce(sum(${bookings.quantity}), 0)::int` })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.userId, userId),
+          eq(bookings.eventId, eventId),
+          eq(bookings.status, "CONFIRMED"),
+        ),
+      );
+    if (ticketTotal!.confirmedTickets + tickets > 5) {
+      throw new AppError(
+        409,
+        "USER_TICKET_LIMIT_REACHED",
+        "You can book up to 5 tickets for this event.",
+      );
+    }
+
     const [booking] = await transaction
       .insert(bookings)
       .values({

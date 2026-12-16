@@ -37,11 +37,12 @@ export function BookingDialog({
     onError: (error) => toast.error(errorMessage(error)),
   });
   const count = Number(quantity);
+  const maxTickets = Math.min(5, event.availableSeats);
   const valid =
     /^\d+$/.test(quantity) &&
     Number.isSafeInteger(count) &&
     count >= 1 &&
-    count <= event.availableSeats;
+    count <= maxTickets;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md p-7">
@@ -57,7 +58,7 @@ export function BookingDialog({
             id="tickets"
             type="number"
             min="1"
-            max={event.availableSeats}
+            max={maxTickets}
             step="1"
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
@@ -73,7 +74,7 @@ export function BookingDialog({
         </div>
         {!valid && (
           <p role="alert" className="field-error">
-            Choose a whole number from 1 to {event.availableSeats}.
+            Choose a whole number from 1 to {maxTickets}.
           </p>
         )}
         <GlassActionButton

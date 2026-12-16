@@ -31,3 +31,16 @@ it("previews exact totals and blocks quantities above available seats", async ()
   expect(screen.getByRole("button", { name: "Book seats" })).toBeDisabled();
   expect(screen.getByRole("alert")).toHaveTextContent("Choose a whole number from 1 to 3");
 });
+
+it("limits the selection to five tickets even when more seats are available", () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <BookingDialog event={{ ...event, availableSeats: 12 }} open onOpenChange={() => {}} />
+    </QueryClientProvider>,
+  );
+  const input = screen.getByLabelText("Number of tickets");
+  expect(input).toHaveAttribute("max", "5");
+  fireEvent.change(input, { target: { value: "6" } });
+  expect(screen.getByRole("button", { name: "Book seats" })).toBeDisabled();
+  expect(screen.getByRole("alert")).toHaveTextContent("Choose a whole number from 1 to 5");
+});

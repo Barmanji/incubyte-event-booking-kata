@@ -26,7 +26,7 @@ export const authenticate: RequestHandler = async (request, _response, next) => 
       throw new AppError(401, "UNAUTHENTICATED", "A valid access token is required.");
     }
 
-    request.authenticatedUser = user;
+    request.authenticatedUser = {id: user.id,role: user.role}
     next();
   } catch (error) {
     next(error);

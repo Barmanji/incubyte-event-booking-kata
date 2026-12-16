@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const bookTicketsSchema = z
   .object({
-    tickets: z.int().min(1).max(2_147_483_647),
+    tickets: z.int().min(1).max(5),
   })
   .strict();
 

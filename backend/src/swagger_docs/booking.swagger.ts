@@ -3,7 +3,7 @@ export const eventBookingPath = {
     tags: ["Bookings"],
     summary: "Book event tickets",
     description:
-      "Available to any authenticated user. The server derives the user, price and status. Seat deduction and booking creation are committed together. PostgreSQL numeric arithmetic preserves exact prices.",
+      "Available to any authenticated user. A user may hold up to 5 confirmed tickets per event across bookings. The server derives the user, price and status. Seat deduction and booking creation are committed together. PostgreSQL numeric arithmetic preserves exact prices.",
     security: [{ bearerAuth: [] }],
     parameters: [
       {
@@ -23,7 +23,7 @@ export const eventBookingPath = {
             additionalProperties: false,
             required: ["tickets"],
             properties: {
-              tickets: { type: "integer", minimum: 1, maximum: 2147483647, example: 2 },
+              tickets: { type: "integer", minimum: 1, maximum: 5, example: 2 },
             },
           },
         },
@@ -58,7 +58,9 @@ export const eventBookingPath = {
       "400": { description: "Invalid event ID or ticket count." },
       "401": { description: "Access token missing, invalid, or expired." },
       "404": { description: "Event not found." },
-      "409": { description: "Event has started or does not have enough seats." },
+      "409": {
+        description: "Event has started, lacks seats, or the user has reached the 5-ticket event limit.",
+      },
     },
   },
 } as const;

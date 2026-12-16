@@ -140,6 +140,37 @@ describe("POST /api/v1/events/:id/book", () => {
     expect(rows.rows[0]).toEqual({ available_seats: 2, booking_count: 0 });
   });
 
+  it("enforces the five-ticket per-user event limit across bookings", async () => {
+    const event = await createEvent({ seats: 10 });
+    const first = await request(app)
+      .post(`/api/v1/events/${event.id}/book`)
+      .set("Authorization", `Bearer ${userAccessToken}`)
+      .send({ tickets: 4 });
+    expect(first.status).toBe(201);
+
+    const overLimit = await request(app)
+      .post(`/api/v1/events/${event.id}/book`)
+      .set("Authorization", `Bearer ${userAccessToken}`)
+      .send({ tickets: 2 });
+    expect(overLimit.status).toBe(409);
+    expect(overLimit.body.error).toMatchObject({
+      code: "USER_TICKET_LIMIT_REACHED",
+      message: "You can book up to 5 tickets for this event.",
+    });
+
+    const tooManyInOneRequest = await request(app)
+      .post(`/api/v1/events/${event.id}/book`)
+      .set("Authorization", `Bearer ${userAccessToken}`)
+      .send({ tickets: 6 });
+    expect(tooManyInOneRequest.status).toBe(400);
+
+    const state = await pool.query<{ available_seats: number; booking_count: number }>(
+      "SELECT e.available_seats, count(b.id)::int AS booking_count FROM events e LEFT JOIN bookings b ON b.event_id=e.id WHERE e.id=$1 GROUP BY e.id",
+      [event.id],
+    );
+    expect(state.rows[0]).toEqual({ available_seats: 6, booking_count: 1 });
+  });
+
   it("rejects events that have started and events that do not exist", async () => {
     const pastEvent = await createEvent({ startsAt: new Date(Date.now() - 60_000).toISOString() });
     const past = await request(app)

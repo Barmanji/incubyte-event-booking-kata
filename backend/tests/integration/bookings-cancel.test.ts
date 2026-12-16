@@ -104,6 +104,13 @@ describe("POST /api/v1/bookings/:id/cancel", () => {
       [events[0]!.id],
     );
     expect(afterRepeat.rows[0]!.available_seats).toBe(7);
+
+    const replacement = await request(app)
+      .post(`/api/v1/events/${events[0]!.id}/book`)
+      .set("Authorization", `Bearer ${tokens.get(users[0]!.email)}`)
+      .send({ tickets: 5 });
+    expect(replacement.status).toBe(201);
+    expect(replacement.body.booking.tickets).toBe(5);
   });
 
   it("hides another user's booking from both regular users and administrators", async () => {
